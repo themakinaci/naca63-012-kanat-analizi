@@ -49,6 +49,7 @@ Notlar:
 | Kök eğilme momenti Mx [N·m] | −49,61 | −50,80 | −50,83 | ≈ 44,4 (grafikten okundu, bkz. not) |
 | Ortalama y⁺ (kanat yüzeyi) | 0,47 | 0,51 | 0,51 | – |
 | Ortalama y⁺ (firar kenarı yüzü) | 6,4 | 6,6 | 6,4 | – |
+| Maks. y⁺ (kanat yüzeyi / uç / firar kenarı) | 31,1 / 20,1 / 14,2 | 35,4 / 21,1 / 13,3 | 28,0 / 18,4 / 14,4 | – |
 
 - CL, CD, taşıma, sürükleme ve Mx değerleri son 100 iterasyonun ortalamasıdır. Son 100 iterasyondaki değişim:
   - kaba: CL %0,15, CD %0,38;
@@ -69,6 +70,15 @@ Kuvvet ayrımı (son iterasyon):
 | Taşıma – viskoz [N] | −0,007 | −0,012 | −0,014 |
 
 Kaynak: `cfd/<mesh>_report.out`, `cfd/<mesh>_tr.txt`, `python cfd/ozet.py <mesh>`.
+
+### Yakınsama grafikleri
+- `cfd/yakinsama_cl_cd.png`, `cfd/yakinsama_residual.png` (`python kontrol/yakinsama.py`, transcript dosyalarından).
+- CL ve CD üç mesh'te de düz çizgiye oturdu. k ve omega residual'ları kaba ve orta mesh'te 10⁻¹–10⁻² düzeyinde düzlük yaptı (son değerler: kaba k 2,7×10⁻¹, orta 2,4×10⁻¹, ince 3,1×10⁻²; continuity 4,3×10⁻³ / 4,6×10⁻³ / 3,3×10⁻⁴). Bu, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti.
+- Maks. y⁺ değerleri yerel: y⁺ konturunda 5'in üzerindeki değerler yalnız firar kenarı çizgisi boyunca görünüyor.
+
+### XFLR5'e göre beklenen taşıma
+- q = ½·1,225·7,3² = 32,64 Pa; L_tam = 0,37186·32,64·6 = 72,83 N; yarım model 36,41 N.
+- Fluent dikey kuvveti (yalnız basınç) 37,42 N (+%2,8), Mechanical Fy tepkisi 37,50 N (+%3,0).
 
 ### Mesh bağımsızlığı
 - Orta → ince: CL farkı %0,07, CD farkı %0,2, Mx farkı %0,06. Sonuç orta mesh'ten sonra mesh'e bağlı değil.
