@@ -43,6 +43,8 @@ Denge kontrolü: Mechanical'daki kök tepkileri, Fluent'in basınç kuvveti ve m
 | Fy [N] | 37,42 | 37,50 |
 | Mx [N·m] | 50,74 | 50,85 |
 
+Ansys'ten bağımsız el hesabı kontrolleri (`python kontrol/el_hesabi.py`): CL·q·S taşıması Fluent ile aynı (37,45 N); Mz/Fy ile bulunan basınç merkezi 0,248 m (XFLR5 XCP 0,241 m); ince cidarlı kiriş yaklaşımıyla uç sehimi 0,19–0,24 mm (Mechanical 0,234 mm).
+
 Tüm tablolar, kuvvetlerin basınç/viskoz ayrımı ve açıklamalar: [sonuclar.md](sonuclar.md).
 
 | Hız, z = 1,5 m kesiti | Kanat yüzeyinde y⁺ |
@@ -57,9 +59,11 @@ Tüm tablolar, kuvvetlerin basınç/viskoz ayrımı ve açıklamalar: [sonuclar.
 
 - **Kaba mesh kalitesi:** Minimum orthogonal quality 0,097, hedef olan 0,10'un biraz altında. Bozuk hücreler kanat ucu kenarında; yapılan denemeler [sonuclar.md](sonuclar.md)'de. Orta ve ince mesh'ler 0,108.
 - **Firar kenarı:** Sivri firar kenarı mesh hatası verdiği için 2 mm küt yapıldı. Bu yüzeye sınır tabakası uygulanmadı, orada y⁺ ≈ 6.
-- **Firar kenarı köşesindeki hücreler:** Birkaç hücrede hız fiziksel olmayan değerlere çıkıyor (en yüksek 629 m/s). İlk 500 iterasyonda bu değer ~1000 m/s idi. Sonuçlar node-based gradyan ile 150 iterasyon devam ettirilerek alındı; ilk hali `cfd/eski/` klasöründe.
+- **Firar kenarı köşesindeki hücreler:** Birkaç hücrede hız fiziksel olmayan değerlere çıkıyor (en yüksek 629 m/s). İnce mesh'in ilk 500 iterasyonunda (varsayılan gradyan ayarı) bu değer ~1000 m/s idi; ince mesh sonuçları node-based gradyan ile 150 iterasyon devam ettirilerek alındı, ilk hali `cfd/eski/` klasöründe. Kaba ve orta mesh baştan bu ayarlarla çözüldü. Mechanical'a aktarılan kanat basıncı fiziksel aralıkta (−79,6 ile 32,5 Pa; durma noktası q = 32,64 Pa), yani bu hücreler yapısal yüke yansımadı.
 - **Sürükleme farkı:** SST geçiş modellemediği için (tamamen türbülanslı sınır tabakası) CD, XFLR5'ten yüksek çıktı. XFLR5'te laminer→türbülans geçişi üst yüzeyde x/c = 0,096, alt yüzeyde 0,878'de.
 - **Yapısal eleman sınırı:** Student lisansı basınç yüzey elemanlarını da saydığı için ince yapısal mesh 10,5 mm'de bırakıldı. 8 mm'lik mesh (96.896 eleman) "version size limits" hatası verdi.
+- **Orta mesh yakınsaması:** Son 100 iterasyonda CL %1,7 salınıyor (ince mesh'te %0,02). Bu yüzden tablodaki değerler son 100 iterasyonun ortalaması.
+- **XFLR5 kök momenti:** XFLR5 tarafındaki ≈ 44,4 N·m, eğilme momenti grafiğinden göz kararı okundu; sayısal veri dışa aktarılmadı. Moment karşılaştırması bu yüzden yaklaşık.
 - **Kök gerilmesi:** Kökteki en yüksek gerilme, ankastre köşedeki tekillikten (singularity) dolayı mesh'e bağlı.
 
 ## Klasörler
@@ -71,6 +75,7 @@ Tüm tablolar, kuvvetlerin basınç/viskoz ayrımı ve açıklamalar: [sonuclar.
 | `cfd/` | Çözücü kurulumu (`solve.py`), son işlem (`post.py`, `post_tui.jou`), kuvvet geçmişleri (`*_report.out`), transcript'ler, görseller, kanat basıncı (`*_wing_p.csv`) |
 | `yapisal/` | SpaceClaim kabuk geometrisi (`sc_kanat.py`), Workbench journal'ı, Mechanical scripti, sonuç metinleri, görseller |
 | `xflr5/` | XFLR5 projesi, 2B ve 3B polarlar, görseller |
+| `kontrol/` | Sonuçların el hesabıyla bağımsız kontrolü (`el_hesabi.py`) |
 | `otomasyon/` | Çalıştırmaları sıraya koyan bash scriptleri ve zaman logu |
 
 ## Çalıştırma
