@@ -46,7 +46,7 @@ Notlar:
 | Taşıma [N] | 36,51 | 37,42 | 37,45 | – |
 | Sürükleme [N] | 1,952 | 1,986 | 1,990 | – |
 | Dikey kuvvet (0,1,0), yalnız basınç [N] | 36,49 | 37,35 | 37,42 | – |
-| Kök eğilme momenti Mx [N·m] | −49,61 | −50,80 | −50,83 | ≈ 44,4 (tahmin) |
+| Kök eğilme momenti Mx [N·m] | −49,61 | −50,80 | −50,83 | ≈ 44,4 (grafikten okundu, bkz. not) |
 | Ortalama y⁺ (kanat yüzeyi) | 0,47 | 0,51 | 0,51 | – |
 | Ortalama y⁺ (firar kenarı yüzü) | 6,4 | 6,6 | 6,4 | – |
 
@@ -55,6 +55,9 @@ Notlar:
   - orta: CL %1,7, CD %4,3 (küçük salınım; 25 iterasyonda bir alınan değerler CL 0,3818–0,3829 arasında);
   - ince: CL %0,02, CD %0,09.
 - Dikey kuvvet ve y⁺ son iterasyondaki değerlerdir.
+- Yalnız basınçtan gelen dikey kuvvet `wall-forces` çıktısındaki basınç sütunundan alındı. `cfd/<mesh>_report.out` dosyasındaki `fy_n` sütunu ise basınç + viskoz **toplam** kuvvettir (ince: 37,48 N). Aradaki 0,06 N fark, viskoz sürüklemenin y bileşeni (0,0872 × 0,856 ≈ 0,07 N) ile viskoz taşımanın (−0,014 N) toplamıdır.
+- Orta mesh en az oturmuş çözümdür: son 100 iterasyonda CL'de %1,7 salınım var (ince mesh'te %0,02). Bu yüzden sonuçlar tek iterasyon yerine son 100 iterasyonun ortalamasıyla verildi.
+- Üç mesh'in de son çözüm ayarları aynıdır (Coupled, Green-Gauss Node Based gradyan, warped-face düzeltmesi, high-order term relaxation). Yalnızca ince mesh'in ilk 500 iterasyonu varsayılan gradyan ayarıyla çalıştırıldı, ardından bu ayarlarla 150 iterasyon devam edildi (`cfd/fix_log.txt`, `cfd/fix_test.py`).
 
 Kuvvet ayrımı (son iterasyon):
 
@@ -79,6 +82,8 @@ Kaynak: `cfd/<mesh>_report.out`, `cfd/<mesh>_tr.txt`, `python cfd/ozet.py <mesh>
   - Küt firar kenarının taban sürüklemesi de CFD'de var, XFLR5'te yok.
   - Bu yüzden CFD'nin CD değerinin daha yüksek çıkması beklenen bir durum.
 - **Mx:** Taşımanın açıklık yönündeki etki noktası Mx / Fy = 50,83 / 37,42 = 1,36 m (yarım açıklığın %45'i).
+  - XFLR5 tarafındaki ≈ 44,4 N·m değeri, eğilme momenti grafiğinden göz kararı okundu; XFLR5'ten sayısal açıklık dağılımı dışa aktarılmadı. Bu yüzden bu karşılaştırma yalnız yaklaşık kabul edilmelidir.
+  - Kontrol için: eliptik taşıma dağılımında etki noktası yarım açıklığın 4/(3π) = %42'si, düzgün yayılı yükte %50'sidir. Dikdörtgen kanadın dağılımı bu ikisinin arasındadır; CFD'nin bulduğu %45 bu aralıkta.
 
 ### Bilinen sınırlamalar
 - Küt firar kenarının köşesinde, birkaç hücrede hız fiziksel olmayan değerlere çıkıyor: ince mesh'te en yüksek hız 629 m/s, en yüksek türbülans viskozite oranı 113. Değerler dosyalardan alındı.
@@ -137,7 +142,24 @@ Aynı ilk denemede 12 mm'lik bir mesh de çözüldü (43.377 düğüm): deformas
 
 Kaynak: `yapisal/mech_sonuc_kaba_orta.txt` (kaba), `yapisal/mech_sonuc_orta_ince.txt` (orta, ince). Görseller: `yapisal/<mesh>_deformasyon.png`, `_gerilme.png`, `_basinc.png`.
 
-## 5. Özet
+## 5. Bağımsız el hesabı kontrolleri
+
+Sonuçların mertebesini Ansys'ten bağımsız kontrol etmek için: `python kontrol/el_hesabi.py`.
+
+| Kontrol | El hesabı | Ansys |
+|---|---|---|
+| Taşıma = CL·q·S (q = 32,64 Pa, S = 3 m²) | 37,45 N | 37,45 N (Fluent, ince) |
+| Kanat yüzey basıncı aralığı | Durma noktasında en fazla q = 32,64 Pa olmalı | 32,5 Pa (Cp 1,00) ile −79,6 Pa (Cp −2,44) arası, 63.255 düğüm |
+| Kordo yönünde basınç merkezi x_cp = Mz / Fy | 9,304 / 37,504 = 0,248 m | XFLR5 3B XCP 0,241 m |
+| Açıklık yönünde etki noktası z_cp = Mx / Fy | 50,854 / 37,504 = 1,356 m (%45,2) | Eliptik %42 ile düzgün yayılı %50 arasında |
+| Uç sehimi, ince cidarlı kiriş (I = 7,31×10⁻⁶ m⁴, E = 71 GPa) | 0,19 mm (eliptik yük) – 0,24 mm (düzgün yük) | 0,234 mm |
+| Kökte eğilme gerilmesi, M·y/I | 0,42 MPa | 0,87 MPa (tekil kök köşesinde) |
+
+- Basınç aralığı fiziksel: firar kenarı köşesindeki birkaç hücrede görülen yüksek hızlar, Mechanical'a aktarılan kanat basıncına yansımamış.
+- Kiriş yaklaşımı kabuğun kesmesini ve burulmasını ihmal eder. Mechanical'ın sehimi bu iki sınır arasında ve üst sınıra yakın.
+- Kök gerilmesinin Mechanical'da kiriş değerinin ~2 katı çıkması, ankastre köşedeki gerilme yığılmasıyla (tekillik) uyumlu. Kökten uzaktaki gerilmeler kiriş mertebesinde.
+
+## 6. Özet
 
 | Büyüklük | Değer (ince mesh) |
 |---|---|
