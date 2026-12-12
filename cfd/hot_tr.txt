@@ -1,0 +1,114 @@
+Transcript Start Time:  14:58:24, 12 Dec 2026 T�rkiye Standart Saati 
+Current Directory: "D:\Odev\Kanat\cfd"
+
+Build Time: Feb  2 2026 16:22:05 EST  Build Id: 10262 
+Executable Path: C:/PROGRA~1/ANSYSI~1/v261/fluent/ntbin/win64/fluent.exe
+
+------------------------------------------------------------------------------------------
+ID    Hostname         Core  O.S.         PID    CPU Model Name                          
+------------------------------------------------------------------------------------------
+n3    <bilgisayar>  4/12  Windows-x64  3172   12th Gen Intel(R) Core(TM) i5-12400F    
+n2    <bilgisayar>  3/12  Windows-x64  20648  12th Gen Intel(R) Core(TM) i5-12400F    
+n1    <bilgisayar>  2/12  Windows-x64  2184   12th Gen Intel(R) Core(TM) i5-12400F    
+n0*   <bilgisayar>  1/12  Windows-x64  29588  12th Gen Intel(R) Core(TM) i5-12400F    
+host  <bilgisayar>        Windows-x64  34224  12th Gen Intel(R) Core(TM) i5-12400F    
+
+MPI Option Selected: intel
+Selected system interconnect: default
+------------------------------------------------------------------------------------------
+
+Cortex Process ID: 34228 
+License Server Path: () 
+
+> /file/read-case-data ince.cas.h5
+Fast-loading "C:\PROGRA~1\ANSYSI~1\v261\fluent\fluent26.1.0\\addons\afd\lib\hdfio.bin"
+Done.
+
+Reading from <bilgisayar>:"D:\Odev\Kanat\cfd\ince.cas.h5" in NODE0 mode ...
+  Reading mesh ...
+      801005 cells,     1 cell zone  ...
+         801005 mixed cells,  zone id: 1247
+     3570966 faces,     7 face zones ...
+           5483 polygonal wall faces,  zone id: 1129
+          25692 polygonal wall faces,  zone id: 35
+           1436 polygonal wall faces,  zone id: 1128
+           3521 polygonal symmetry faces,  zone id: 34
+           2159 polygonal velocity-inlet faces,  zone id: 33
+            342 polygonal pressure-outlet faces,  zone id: 32
+        3532333 mixed interior faces,  zone id: 1249
+     2083228 nodes,     1 node zone  ...
+  Done.
+
+
+Building...
+     mesh
+	distributing mesh
+		parts....,
+		faces....,
+		nodes....,
+		cells....,
+        bandwidth reduction using Reverse Cuthill-McKee: 206710/10260 = 20.1472
+  Reading boundary layer flags ...
+  Done.
+
+     materials,
+     interface,
+     domains,
+	mixture
+     zones,
+	tip
+	wing
+	te
+	symmetry
+	inlet
+	outlet
+	interior--solid
+	solid
+     parallel,
+Done.
+
+Preparing mesh for display...
+Done.
+
+Reading from <bilgisayar>:"D:\Odev\Kanat\cfd\ince.dat.h5" in NODE0 mode ...
+
+
+  Reading results.
+Parallel variables...
+Done.
+
+> /surface/iso-surface velocity-magnitude v15 Available surfaces: (outlet inlet symmetry te wing tip)
+() () 15 ()
+
+> /surface/iso-surface viscosity-ratio tvr Available surfaces: (v15 outlet inlet symmetry te wing tip)
+() () 50000 ()
+
+> /file/export/ascii hot_v15.txt v15 () yes velocity-magnitude viscosity-ratio orthogonal-quality ()
+ no
+
+Writing "hot_v15.txt"...
+
+Writing information to ascii file ...
+Done.
+
+
+> /file/export/ascii hot_tvr.txt tvr () yes velocity-magnitude viscosity-ratio ()
+ no
+
+Writing "hot_tvr.txt"...
+
+Writing information to ascii file ...
+Done.
+
+
+> /report/volume-integrals/maximum solid () velocity-magnitude viscosity-ratio 
+Error: Please answer y[es] or n[o].
+Error Object: viscosity-ratio
+
+Error: Please answer y[es] or n[o].
+Error Object: viscosity-ratio
+
+Warning: An error or interrupt occurred while reading the journal file.
+Some commands may not have been completed.
+
+

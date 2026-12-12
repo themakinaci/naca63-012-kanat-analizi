@@ -1,0 +1,7 @@
+e7_tr.txt:    log("FAILED")
+e7_tr.txt:Illegitimate input at /print_worst_quality_cell; cell_zone_list
+          Overall Summary     none                   4201      0.052648317     873145
+          Overall Summary     none                   5873      0.078887329     873145
+Minimum Orthogonal Quality =  7.89471e-02 cell 29 on zone 1314 (ID: 80807 on partition: 0) at location ( 9.95660e-01, -1.20177e-03,  2.99907e+00)
+
+kotu bolge nokta: 900  TE(x>0.98): 895  uc(z>2.95): 45  kok(z<0.05): 65  diger: 0

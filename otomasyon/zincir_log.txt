@@ -1,0 +1,103 @@
+[13:51] basladi
+[14:00] kaba mesh bitti
+kaba_tr.txt:    log("FAILED")
+kaba_tr.txt:Illegitimate input at /print_worst_quality_cell; cell_zone_list
+          Overall Summary     none                   1204      0.043355769     459705
+          Overall Summary     none                     58      0.097958876     459705
+Minimum Orthogonal Quality =  9.69939e-02 cell 30941 on zone 1367 (ID: 205293 on partition: 1) at location ( 5.27044e-01, -5.06160e-02,  3.00003e+00)
+
+iso-yuzey yok (OQ>=0.1 olabilir)
+rc=0
+==> read mesh
+==> mesh check
+==> k-omega SST
+==> air 1.225 / mu
+==> boundary conditions
+==> reference values
+==> report definitions
+==> residual criteria
+==> coupled scheme
+==> hybrid init
+==> iterate 500
+==> write case/data
+SOLVE DONE
+[14:46] ince cozum bitti
+[14:47] zincir durduruldu (ince cozumde hiz sicramasi incelemesi)
+[15:34] zincir3 basladi
+post rc=124
+[15:54] ince son islem bitti
+rm: cannot remove 'fluent-20261212-153418-5620.trn': Device or resource busy
+[15:55] zincir3 yeniden (eski transcript dosyalari temizlendi)
+[15:55] zincir3 basladi
+post rc=0
+[15:56] ince son islem bitti
+rc=0
+==> read mesh
+==> mesh check
+==> k-omega SST
+==> air 1.225 / mu
+==> boundary conditions
+==> reference values
+==> report definitions
+==> residual criteria
+==> coupled scheme + gradient
+==> hybrid init
+==> iterate 500
+==> write case/data
+SOLVE DONE
+[16:31] orta cozum bitti
+[16:38] kaba mesh bitti
+kaba_tr.txt:    log("FAILED")
+kaba_tr.txt:Illegitimate input at /print_worst_quality_cell; cell_zone_list
+          Overall Summary     none                    787      0.054102158     619318
+          Overall Summary     none                     55      0.094610798     619318
+Minimum Orthogonal Quality =  9.46694e-02 cell 85724 on zone 1340 (ID: 504209 on partition: 3) at location ( 2.77043e-01, -5.76303e-02,  3.00003e+00)
+
+iso-yuzey yok (OQ>=0.1 olabilir)
+[16:38] kaba mesh OQ=9.46694e-02 < 0.1, kaba cozum yapilmadi
+ZINCIR3 BITTI
+[17:06] kaba = kaba_g127 (459705 hucre, OQ min 0.097) ile cozum
+rc=0
+==> read mesh
+==> mesh check
+==> k-omega SST
+==> air 1.225 / mu
+==> boundary conditions
+==> reference values
+==> report definitions
+==> residual criteria
+==> coupled scheme + gradient
+==> hybrid init
+==> iterate 600
+==> write case/data
+SOLVE DONE
+[18:06] kaba cozum bitti
+[21:55] workbench rc=0
+YAPISAL BITTI
+[22:55] workbench rc=0
+static structural SYS
+Aluminum Alloy eklendi
+geometri baglandi
+external data kolonlari ayarlandi
+external data -> static structural setup baglandi
+mechanical acildi
+mechanical scripti bitti
+govde sayisi 1
+govde SYS\kanat_kabuk kalinlik 0.002 [m] malzeme Aluminum Alloy
+kok kenar 3 yuz 4 toplam alan 6.17902079554
+imported load group 1
+moment toplama noktasi OrientationSystem
+== mesh kaba h = 0.02 dugum 15690 eleman 15643
+   durum Done
+   toplam deformasyon max [m] 0.00023567856177197544 [m]
+   esdeger gerilme max [Pa] 811833.59114164126 [Pa]
+   tepki kuvveti X Y Z [N] 2.3375862810416415 [N] -37.748566582773087 [N] -0.53406912698630293 [N] toplam 37.824645649467314 [N]
+   tepki momenti X Y Z [N m] 51.198208185163544 [N m] 3.1704060822251412 [N m] -9.31176592926063 [N m] toplam 52.134604446748192 [N m]
+== mesh orta h = 0.012 dugum 43377 eleman 43297
+   durum Done
+   toplam deformasyon max [m] 0.00023407220965204653 [m]
+   esdeger gerilme max [Pa] 855857.57463815634 [Pa]
+   tepki kuvveti X Y Z [N] 2.1693814274120866 [N] -37.506663705357866 [N] -0.531986909128781 [N] toplam 37.57311602936192 [N]
+   tepki momenti X Y Z [N m] 50.857387680420338 [N m] 2.8775387852906622 [N m] -9.2992147946298083 [N m] toplam 51.780590059732653 [N m]
+== mesh ince h = 0.008 dugum 97014 eleman 96896
+YAPISAL BITTI

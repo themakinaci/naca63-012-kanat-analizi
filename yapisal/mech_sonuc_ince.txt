@@ -1,0 +1,8 @@
+govde sayisi 1
+govde SYS\kanat_kabuk kalinlik 0.002 [m] malzeme Aluminum Alloy
+kok kenar 3 yuz 4 toplam alan 6.17902079554
+imported load group 1
+moment toplama noktasi OrientationSystem
+== mesh ince h = 0.008 dugum 97014 eleman 96896
+   import load...
+   cozuluyor...

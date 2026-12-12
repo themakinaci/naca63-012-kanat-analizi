@@ -1,0 +1,29 @@
+==> init
+    OK True
+==> import
+    OK True
+==> split tip
+    origin-wing [8] [[1.0, -0.001000000047497451, 0.0], [1.0, 0.001000000047497451, 3.0]]
+    origin-wing.1 [9] [[9.34814761421876e-06, -0.05826039612293243, 0.0], [1.0, 0.06029858067631721, 3.0]]
+    origin-wing.2 [10] [[9.34814761421876e-06, -0.05826039612293243, 3.0], [1.0, 0.06029858067631721, 3.0]]
+    origin-wing.3 ERR Detected error in query execution for : Exception encountered in S_get_bounding_box_of_zone_list
+    OK origin-wing.2
+==> local sizing
+    OK True
+==> tip sizing
+    OK True
+==> surface mesh
+    OK True
+==> describe geometry
+    OK True
+==> update boundaries
+    OK True
+==> update regions
+    OK True
+==> boundary layers
+    OK True
+pref ERR 'Arguments' object has no attribute 'PrismPreferences'
+==> volume mesh
+    OK True
+worst ERR Detected error in query execution for : Exception encountered in S_print_worst_quality_cell: Invalid inputs. () ()  Orthogonal Quality
+ALL DONE

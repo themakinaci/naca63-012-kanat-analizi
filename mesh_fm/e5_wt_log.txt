@@ -1,0 +1,41 @@
+==> init
+    OK True
+==> import
+    OK True
+==> split tip
+    origin-wing [8] [[1.0, -0.001000000047497451, 0.0], [1.0, 0.001000000047497451, 3.0]]
+    origin-wing.1 [9] [[9.34814761421876e-06, -0.05826039612293243, 0.0], [1.0, 0.06029858067631721, 3.0]]
+    origin-wing.2 [10] [[9.34814761421876e-06, -0.05826039612293243, 3.0], [1.0, 0.06029858067631721, 3.0]]
+    origin-wing.3 ERR Detected error in query execution for : Exception encountered in S_get_bounding_box_of_zone_list
+    OK origin-wing.2
+==> local sizing
+    OK True
+==> tip sizing
+    OK True
+==> surface mesh
+    OK True
+pref ERR 'Arguments' object has no attribute 'PrismPreferences'
+worst ERR Detected error in query execution for : Exception encountered in S_print_worst_quality_cell: Invalid inputs. () ()  Orthogonal Quality
+PHASE1 DONE
+==> relabel wing zones
+    wing zones: [1104, 35, 1103] ['wing:1104', 'wing', 'wing:1103']
+      1104 wing:1104 [0.0001105534320231527, -0.06034504166660639, 3.0] [1.0, 0.06034804735096911, 3.0] labels: ['solid', 'wing']
+      35 wing [1.084202172485504e-19, -0.06034838506368613, 0.0] [1.0, 0.0603519211011642, 3.0] labels: ['solid', 'wing']
+      1103 wing:1103 [1.0, -0.001000000047497451, 0.0] [1.0, 0.001000000047497451, 3.0] labels: ['solid', 'wing']
+    after: [(1104, ['tip'], ['solid', 'tip']), (35, ['wing'], ['solid', 'wing']), (1103, ['te'], ['solid', 'te']), (34, ['symmetry'], ['solid', 'symmetry']), (33, ['inlet'], ['solid', 'inlet']), (32, ['outlet'], ['solid', 'outlet']), (10, ['origin-wing.2'], ['solid', 'tip']), (9, ['origin-wing.1'], ['solid', 'wing']), (8, ['origin-wing'], ['solid', 'wing']), (7, ['origin-outlet'], ['solid', 'outlet']), (6, ['origin-inlet.3'], ['solid', 'inlet']), (5, ['origin-inlet.2'], ['solid', 'inlet']), (4, ['origin-inlet.1'], ['solid', 'inlet']), (3, ['origin-inlet'], ['solid', 'inlet']), (2, ['origin-symmetry'], ['solid', 'symmetry'])]
+    OK {'wing:1104': 'tip', 'wing': 'wing', 'wing:1103': 'te'}
+==> describe geometry
+    OK True
+==> update boundaries
+    OK True
+==> update regions
+    OK True
+==> boundary layers
+    OK True
+pref ERR 'Arguments' object has no attribute 'PrismPreferences'
+==> volume mesh
+    OK True
+worst ERR Detected error in query execution for : Exception encountered in S_print_worst_quality_cell: Invalid inputs. () ()  Orthogonal Quality
+==> improve volume mesh
+    OK True
+ALL DONE

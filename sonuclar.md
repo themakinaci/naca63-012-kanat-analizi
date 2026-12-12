@@ -1,0 +1,149 @@
+# Kanat ödevi – sonuçlar
+
+Bu dosyadaki her sayı bu bilgisayarda (Ansys Student 2026 R1, 4 çekirdek) yapılan analizlerin çıktı dosyalarından alınmıştır. Kaynak dosyalar her tablonun altında yazıyor.
+
+## 1. Model özeti
+
+- Kanat: NACA 63-012, veter c = 1 m, yarım açıklık 3 m (kökte simetri, z = 0).
+- **Firar kenarı 2 mm küt** yapıldı (yarı kalınlığa +0,001·x eklendi). Sivri firar kenarı mesh hatası verdiği için yapıldı.
+- Akış: Re = 5×10⁵, U = 7,30 m/s, α = 5° (Ux = 7,275, Uy = 0,636 m/s), ρ = 1,225 kg/m³, μ = 1,7897×10⁻⁵ Pa·s.
+- Model: k-ω SST, giriş türbülans yoğunluğu %1, viskozite oranı 10. Basınç-hız eşleme: Coupled.
+- Gradyan: Green-Gauss Node Based. Warped-face gradient correction ve high-order term relaxation açık.
+- Referans değerler: alan 3 m², uzunluk 1 m, hız 7,3 m/s.
+- Kuvvet yönleri: sürükleme (0,9962; 0,0872; 0), taşıma (−0,0872; 0,9962; 0). Moment orijine göre, x ekseni etrafında (kök eğilme momenti).
+
+## 2. Fluent mesh'leri (Fluent Meshing, watertight, poly-hexcore)
+
+| Mesh | Hücre | Min. orthogonal quality (çözücü) | Kanat yüzey boyutu | Büyüme | Eğrilik açısı |
+|---|---|---|---|---|---|
+| kaba | 459.705 | **0,0970** ⚠️ | 0,08 m | 1,27 | 30° |
+| orta | 688.387 | 0,1084 ✅ | 0,05 m | 1,25 | 24° |
+| ince | 801.005 | 0,1079 ✅ | 0,04 m | 1,20 | 20° |
+
+Üç mesh'te ortak ayarlar:
+- Sınır tabakası 20 katman, ilk hücre 4,3×10⁻⁵ m, büyüme oranı 1,25. Uygulandığı yüzeyler: kanat yüzeyi ve kanat ucu.
+- Uç yüzü 4 mm boyutlandırma. En küçük boyut 4 mm.
+- Orthogonal kalite limiti 0,12 ile Improve Volume Mesh.
+
+Notlar:
+- **Firar kenarı yüzüne (2 mm × 3 m) sınır tabakası uygulanmadı.** Uygulandığında o kenar boyunca OQ ≈ 0,0006 olan bozuk hücreler oluşuyordu. Kötü hücrelerin %81'i firar kenarındaydı; bu değişiklikle sorun çözüldü.
+- **Kaba mesh OQ = 0,097 ile 0,10 hedefinin biraz altında kaldı.** En kötü hücreler kanat ucu kenarında. Denenenler:
+  - büyüme 1,35 / 1,30 / 1,25: OQ 0,065 / 0,098 / 0,095;
+  - çözücüde `improve-quality` (3 kez): değişmedi;
+  - meshing'de daha güçlü improve: mesh yazılamadan takıldı.
+  
+  0,10'u geçen bir kaba mesh (kaba_v1) 659.697 hücreydi; ortaya (688 bin) çok yakın olduğu için mesh çalışmasında kullanılmadı.
+- Fluent Meshing dosyaları: `mesh_fm/` (`mesh_wt.py`, `p_kaba.py`, `p_orta.py`, `p_ince.py`, `*_diag_tr.txt`).
+
+## 3. Fluent sonuçları (yarım model)
+
+| | kaba | orta | ince | XFLR5 3B (VLM2) |
+|---|---|---|---|---|
+| İterasyon | 600 | 500 | 650 | – |
+| CL | 0,37284 | 0,38218 | 0,38243 | 0,37186 |
+| CD | 0,01994 | 0,02028 | 0,02032 | 0,01475 |
+| L/D | 18,70 | 18,85 | 18,82 | 25,2 |
+| Taşıma [N] | 36,51 | 37,42 | 37,45 | – |
+| Sürükleme [N] | 1,952 | 1,986 | 1,990 | – |
+| Dikey kuvvet (0,1,0), yalnız basınç [N] | 36,49 | 37,35 | 37,42 | – |
+| Kök eğilme momenti Mx [N·m] | −49,61 | −50,80 | −50,83 | ≈ 44,4 (tahmin) |
+| Ortalama y⁺ (kanat yüzeyi) | 0,47 | 0,51 | 0,51 | – |
+| Ortalama y⁺ (firar kenarı yüzü) | 6,4 | 6,6 | 6,4 | – |
+
+- CL, CD, taşıma, sürükleme ve Mx değerleri son 100 iterasyonun ortalamasıdır. Son 100 iterasyondaki değişim:
+  - kaba: CL %0,15, CD %0,38;
+  - orta: CL %1,7, CD %4,3 (küçük salınım; 25 iterasyonda bir alınan değerler CL 0,3818–0,3829 arasında);
+  - ince: CL %0,02, CD %0,09.
+- Dikey kuvvet ve y⁺ son iterasyondaki değerlerdir.
+
+Kuvvet ayrımı (son iterasyon):
+
+| | kaba | orta | ince |
+|---|---|---|---|
+| Sürükleme – basınç [N] | 1,186 | 1,145 | 1,134 |
+| Sürükleme – viskoz [N] | 0,765 | 0,838 | 0,856 |
+| Taşıma – basınç [N] | 36,53 | 37,39 | 37,46 |
+| Taşıma – viskoz [N] | −0,007 | −0,012 | −0,014 |
+
+Kaynak: `cfd/<mesh>_report.out`, `cfd/<mesh>_tr.txt`, `python cfd/ozet.py <mesh>`.
+
+### Mesh bağımsızlığı
+- Orta → ince: CL farkı %0,07, CD farkı %0,2, Mx farkı %0,06. Sonuç orta mesh'ten sonra mesh'e bağlı değil.
+- Kaba → ince: CL farkı %2,5, Mx farkı %2,4.
+
+### XFLR5 ile karşılaştırma
+- **CL:** CFD 0,382, XFLR5 VLM2 0,372 (%2,8 fark).
+- **CD:** CFD 0,0203, XFLR5 0,01475 (CDi 0,00726 + CDv 0,00749).
+  - XFLR5'in viskoz sürüklemesi 2B XFOIL polarından geliyor. Bu polarda laminer→türbülans geçişi var: üst yüzeyde x/c = 0,096, alt yüzeyde 0,878.
+  - k-ω SST ise sınır tabakasını baştan itibaren türbülanslı kabul eder (geçiş modeli yok), bu da daha fazla sürtünme demek.
+  - Küt firar kenarının taban sürüklemesi de CFD'de var, XFLR5'te yok.
+  - Bu yüzden CFD'nin CD değerinin daha yüksek çıkması beklenen bir durum.
+- **Mx:** Taşımanın açıklık yönündeki etki noktası Mx / Fy = 50,83 / 37,42 = 1,36 m (yarım açıklığın %45'i).
+
+### Bilinen sınırlamalar
+- Küt firar kenarının köşesinde, birkaç hücrede hız fiziksel olmayan değerlere çıkıyor: ince mesh'te en yüksek hız 629 m/s, en yüksek türbülans viskozite oranı 113. Değerler dosyalardan alındı.
+  - İlk 500 iterasyonda, standart gradyan ayarlarıyla bu değer ~1000 m/s idi.
+  - Node-based gradyan ve warped-face düzeltmesiyle 150 iterasyon devam edildi. CL 0,3842 → 0,3824 oldu (−%0,5) ve salınım kayboldu.
+  - Bu tek tek hücrelerde kalan bir mesh etkisidir. Kuvvetlerin mesh'ler arası tutarlılığı, toplam kuvvete etkisinin küçük olduğunu gösteriyor.
+- Firar kenarı yüzünde sınır tabakası olmadığı için y⁺ ≈ 6 (alan payı %0,1).
+
+### Görseller (`cfd/`)
+- `<mesh>_p_kanat*.png`: kanat yüzey basıncı (izometrik, üst, alt).
+- `<mesh>_p_orta.png`: z = 1,5 m kesitinde basınç.
+- `<mesh>_v_orta.png`: z = 1,5 m kesitinde hız büyüklüğü (0–12 m/s).
+- `<mesh>_yplus.png`: kanat yüzeyinde y⁺.
+
+## 4. Yapısal analiz (Static Structural)
+
+### Kurulum (hepsi scriptle)
+- **Geometri:** SpaceClaim scripti (`yapisal/sc_kanat.py`). Aynı profil dosyasından katı kanat çıkarıldı (hacim 0,22967 m³); kök yüzü hariç 4 yüz kopyalanarak açık kabuk oluşturuldu (alan 6,1796 m²; CFD kanat alanı 6,1798 m²). Dosya: `kanat_kabuk.scdocx`.
+- **Workbench** (`yapisal/wb_yapisal.wbjn`, `RunWB2 -B`): External Data (Fluent `ince_wing_p.csv`, 63.255 düğüm, basınç Pa) → Static Structural Setup. Proje: `kanat_yapisal.wbpj`.
+- **Mechanical scripti** (`yapisal/mech.py`):
+  - kabuk kalınlığı 2 mm, Aluminum Alloy (Ansys General Materials);
+  - kök kenarlarında (z = 0, 3 kenar) Fixed Support;
+  - tüm yüzlere Imported Pressure;
+  - yerçekimi ve iç basınç yok;
+  - doğrusal eleman (Element Order = Linear).
+- Moment tepkisi global orijine göre alındı (Fluent ile aynı).
+
+### Mesh'ler ve sonuçlar
+
+| Mesh | Eleman boyutu | Düğüm | Eleman | Maks. toplam deformasyon [mm] | Maks. eşdeğer gerilme [MPa] |
+|---|---|---|---|---|---|
+| kaba | 20 mm | 15.690 | 15.643 | 0,2357 | 0,812 |
+| orta | 14,5 mm | 29.679 | 29.614 | 0,2344 | 0,841 |
+| ince | 10,5 mm | 56.586 | 56.496 | 0,2340 | 0,866 |
+
+- **Deformasyon:** En büyük değer kanat ucunda. Orta → ince değişim %0,15, yani mesh'e bağlı değil.
+- **Gerilme:** En yüksek gerilme kökte, sabit mesnetin firar kenarı tarafındaki köşesinde. Mesh inceldikçe yavaşça artıyor (0,81 → 0,84 → 0,87 MPa). Bu, sabit mesnet köşesindeki **gerilme tekilliğinin** (singularity) tipik belirtisi: köşedeki değer mesh'e bağlı, kökten uzaktaki gerilme dağılımı değil.
+- Gerilme seviyesi (< 1 MPa) alüminyum için çok düşük. 7,3 m/s'de 37 N'luk yük, 2 mm'lik alüminyum kabuk için küçük bir yük.
+
+**Student sınırı notu:** İlk denemede ince mesh 8 mm (97.014 düğüm, 96.896 eleman) idi. Çözücü "The version size limits (ELEMENTS) have been exceeded" hatasıyla durdu. Sayılan eleman sayısına, basıncı taşıyan yüzey elemanları da ekleniyor (yaklaşık 2 katı). Bu yüzden ince mesh 10,5 mm'ye çekildi.
+
+Aynı ilk denemede 12 mm'lik bir mesh de çözüldü (43.377 düğüm): deformasyon 0,2341 mm, gerilme 0,856 MPa, Fy 37,507 N, Mx 50,857 N·m (`mech_sonuc_kaba_orta.txt`).
+
+### Denge kontrolü (Mechanical tepki ↔ Fluent yalnız basınç kuvveti, ince CFD mesh'i)
+
+| | Fluent (basınç) | kaba | orta | ince | ince fark |
+|---|---|---|---|---|---|
+| Fx [N] | −2,137 | 2,338 | 2,211 | 2,153 | %0,7 |
+| Fy [N] | 37,419 | −37,749 | −37,558 | −37,504 | %0,23 |
+| Fz [N] | 0,535 | −0,534 | −0,533 | −0,532 | %0,6 |
+| Mx [N·m] | −50,743 | 51,198 | 50,925 | 50,854 | %0,22 |
+
+- Tepki kuvvetleri yükle ters işaretlidir. Büyüklükler %1'in altında örtüşüyor; mesh inceldikçe fark azalıyor (Fy farkı: %0,88 → %0,37 → %0,23).
+- Kalan küçük fark, CFD yüzey mesh'inden yapısal mesh'e basınç aktarımından (interpolasyon) kaynaklanıyor.
+- Fluent'in toplam Mx değeri (basınç + viskoz) −50,827 N·m.
+
+Kaynak: `yapisal/mech_sonuc_kaba_orta.txt` (kaba), `yapisal/mech_sonuc_orta_ince.txt` (orta, ince). Görseller: `yapisal/<mesh>_deformasyon.png`, `_gerilme.png`, `_basinc.png`.
+
+## 5. Özet
+
+| Büyüklük | Değer (ince mesh) |
+|---|---|
+| CL / CD | 0,3824 / 0,02032 |
+| Yarım kanat taşıması | 37,45 N |
+| Kök eğilme momenti | 50,83 N·m |
+| Uç deformasyonu (2 mm Al kabuk) | 0,234 mm |
+| Maks. eşdeğer gerilme (kök köşesi) | 0,87 MPa |
+| Denge hatası (Fy / Mx) | %0,23 / %0,22 |

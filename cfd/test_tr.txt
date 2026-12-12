@@ -1,0 +1,406 @@
+Transcript Start Time:  13:00:30, 12 Dec 2026 T�rkiye Standart Saati 
+Current Directory: "D:\Odev\Kanat\cfd"
+
+Build Time: Feb  2 2026 16:22:05 EST  Build Id: 10262 
+Executable Path: C:/PROGRA~1/ANSYSI~1/v261/fluent/ntbin/win64/fluent.exe
+
+------------------------------------------------------------------------------------------
+ID    Hostname         Core  O.S.         PID    CPU Model Name                          
+------------------------------------------------------------------------------------------
+n3    <bilgisayar>  4/12  Windows-x64  35176  12th Gen Intel(R) Core(TM) i5-12400F    
+n2    <bilgisayar>  3/12  Windows-x64  37676  12th Gen Intel(R) Core(TM) i5-12400F    
+n1    <bilgisayar>  2/12  Windows-x64  11056  12th Gen Intel(R) Core(TM) i5-12400F    
+n0*   <bilgisayar>  1/12  Windows-x64  11276  12th Gen Intel(R) Core(TM) i5-12400F    
+host  <bilgisayar>        Windows-x64  35616  12th Gen Intel(R) Core(TM) i5-12400F    
+
+MPI Option Selected: intel
+Selected system interconnect: default
+------------------------------------------------------------------------------------------
+
+Cortex Process ID: 38760 
+License Server Path: () 
+
+> /file/read-journal p_test.py solve.py
+Journal file names [()] 
+>>> CASE = "test"
+>>> ITER = 5
+>>> MESH_DIR = r"D:\Odev\Kanat\mesh_fm"
+>>> MESH = "orta"
+>>> import os, traceback
+>>> LOG = open(CASE + "_solve_log.txt", "w")
+>>> def log(*a):
+    LOG.write(" ".join(str(x) for x in a) + "\n"); LOG.flush()
+>>> def step(title, fn, critical=True):
+    log("==> " + title)
+    try:
+        r = fn(); log("    OK", r if r is not None else ""); return r
+    except Exception:
+        log(traceback.format_exc())
+        if critical: raise
+>>> S = solver.settings if hasattr(solver, "settings") else solver
+>>> WALLS = ["wing", "te", "tip"]
+>>> MU = 1.225 * 1.461e-5
+>>> try:
+    step("read mesh", lambda: S.file.read_case(file_name=os.path.join(MESH_DIR, MESH + ".msh.h5")))
+    step("mesh check", lambda: S.mesh.check(), critical=False)
+
+    def models():
+        S.setup.models.viscous.model = "k-omega"
+        S.setup.models.viscous.k_omega_model = "sst"
+        return S.setup.models.viscous.k_omega_model()
+    step("k-omega SST", models)
+
+    def material():
+        air = S.setup.materials.fluid["air"]
+        air.density.option = "constant"; air.density.value = 1.225
+        air.viscosity.option = "constant"; air.viscosity.value = MU
+        return (air.density.value(), air.viscosity.value())
+    step("air 1.225 / mu", material)
+
+    def bcs():
+        bc = S.setup.boundary_conditions
+        log("    zones: vi", list(bc.velocity_inlet.keys()), "po", list(bc.pressure_outlet.keys()),
+            "sym", list(bc.symmetry.keys()), "wall", list(bc.wall.keys()))
+        vi = bc.velocity_inlet["inlet"]
+        vi.momentum.velocity_specification_method = "Components"
+        vi.momentum.velocity_components = [7.275, 0.636, 0.0]
+        vi.turbulence.turbulence_specification = "Intensity and Viscosity Ratio"
+        vi.turbulence.turbulent_intensity = 0.01
+        vi.turbulence.turbulent_viscosity_ratio = 10
+        po = bc.pressure_outlet["outlet"]
+        po.momentum.gauge_pressure = 0
+        po.turbulence.turbulence_specification = "Intensity and Viscosity Ratio"
+        po.turbulence.turbulent_intensity = 0.01
+        po.turbulence.turbulent_viscosity_ratio = 10
+        return vi.momentum.velocity_components()
+    step("boundary conditions", bcs)
+
+    def refs():
+        r = S.setup.reference_values
+        r.area = 3.0; r.length = 1.0; r.density = 1.225; r.velocity = 7.3; r.viscosity = MU
+        return (r.area(), r.length(), r.density(), r.velocity())
+    step("reference values", refs)
+
+    def reports():
+        rd = S.solution.report_definitions
+        drag_v = [0.9962, 0.0872, 0.0]; lift_v = [-0.0872, 0.9962, 0.0]
+        rd.drag["cd"] = {"zones": WALLS, "force_vector": drag_v, "report_output_type": "Drag Coefficient"}
+        rd.lift["cl"] = {"zones": WALLS, "force_vector": lift_v, "report_output_type": "Lift Coefficient"}
+        rd.drag["drag_n"] = {"zones": WALLS, "force_vector": drag_v, "report_output_type": "Drag Force"}
+        rd.lift["lift_n"] = {"zones": WALLS, "force_vector": lift_v, "report_output_type": "Lift Force"}
+        rd.force["fy_n"] = {"zones": WALLS, "force_vector": [0.0, 1.0, 0.0]}
+        rd.moment["mx_nm"] = {"zones": WALLS, "mom_center": [0.0, 0.0, 0.0], "mom_axis": [1.0, 0.0, 0.0],
+                              "report_output_type": "Moment"}
+        rf = S.solution.monitor.report_files
+        rf["kuvvet"] = {"file_name": CASE + "_report.out", "report_defs": ["cl", "cd", "lift_n", "drag_n", "fy_n", "mx_nm"],
+                        "print": True}
+        return list(rd.drag.keys()) + list(rd.lift.keys())
+    step("report definitions", reports)
+
+    def residuals():
+        eq = S.solution.monitor.residual.equations
+        for k in eq.keys():
+            eq[k].absolute_criteria = 1e-6   # iterasyon sayisi ile duracak; kriter dusuk tutuldu
+        return list(eq.keys())
+    step("residual criteria", residuals, critical=False)
+
+    def methods():
+        S.solution.methods.p_v_coupling.flow_scheme = "Coupled"
+        return S.solution.methods.p_v_coupling.flow_scheme()
+    step("coupled scheme", methods, critical=False)
+
+    step("hybrid init", lambda: S.solution.initialization.hybrid_initialize())
+    step("iterate %d" % ITER, lambda: S.solution.run_calculation.iterate(iter_count=ITER))
+    step("write case/data", lambda: S.file.write_case_data(file_name=CASE + ".cas.h5"))
+    log("SOLVE DONE")
+except Exception:
+    log("FAILED")
+Fast-loading "C:\PROGRA~1\ANSYSI~1\v261\fluent\fluent26.1.0\\addons\afd\lib\hdfio.bin"
+Done.
+
+Reading from <bilgisayar>:"D:\Odev\Kanat\mesh_fm\orta.msh.h5" in NODE0 mode ...
+  Reading mesh ...
+      688387 cells,     1 cell zone  ...
+         688387 mixed cells,  zone id: 1316
+     3086010 faces,     7 face zones ...
+           5415 polygonal wall faces,  zone id: 1198
+          20927 polygonal wall faces,  zone id: 35
+           1422 polygonal wall faces,  zone id: 1197
+           2916 polygonal symmetry faces,  zone id: 34
+           2157 polygonal velocity-inlet faces,  zone id: 33
+            342 polygonal pressure-outlet faces,  zone id: 32
+        3052831 mixed interior faces,  zone id: 1318
+     1813273 nodes,     6 node zones ...
+
+Building...
+     mesh
+	distributing mesh
+		parts....,
+		faces....,
+		nodes....,
+		cells....,
+        bandwidth reduction using Reverse Cuthill-McKee: 183066/6888 = 26.5775
+  Reading boundary layer flags ...
+  Done.
+
+     materials,
+     interface,
+     domains,
+     zones,
+	Skipping thread 38 of domain 1 (not referenced by grid).
+	Skipping thread 40 of domain 1 (not referenced by grid).
+	Skipping thread 41 of domain 1 (not referenced by grid).
+	Skipping thread 43 of domain 1 (not referenced by grid).
+	Skipping thread 45 of domain 1 (not referenced by grid).
+	Skipping thread 46 of domain 1 (not referenced by grid).
+	tip
+	wing
+	te
+	symmetry
+	inlet
+	outlet
+	interior--solid
+	solid
+     parallel,
+Done.
+
+Preparing mesh for display...
+Done.
+
+ Domain Extents:
+   x-coordinate: min (m) = -1.000000e+01, max (m) = 2.100000e+01
+   y-coordinate: min (m) = -1.000000e+01, max (m) = 1.000000e+01
+   z-coordinate: min (m) = 0.000000e+00, max (m) = 1.300000e+01
+ Volume statistics:
+   minimum volume (m3): 3.694980e-11
+   maximum volume (m3): 1.662867e+00
+     total volume (m3): 8.059771e+03
+ Face area statistics:
+   minimum face area (m2): 8.362066e-12
+   maximum face area (m2): 1.150009e+00
+ Checking mesh.........................................
+ Done.
+'sst'
+(1.225, 1.7897250000000002e-05)
+[{'option': 'value', 'value': 7.275}, {'option': 'value', 'value': 0.636}, {'option': 'value', 'value': 0}]
+(3.0, 1, 1.225, 7.3)
+['cd', 'drag_n', 'cl', 'lift_n']
+['continuity', 'x-velocity', 'y-velocity', 'z-velocity', 'k', 'omega']
+'Coupled'
+
+Initialize using the hybrid initialization method.
+
+Checking case topology... 
+-This case has both inlets & outlets 
+-Pressure information is not available at the boundaries.
+ Case will be initialized with constant pressure
+
+	iter		scalar-0
+
+	1		1.000000e+00
+	2		2.364258e-05
+	3		2.300026e-06
+	4		9.085932e-07
+	5		2.476482e-07
+	6		1.310008e-07
+	7		9.533554e-08
+	8		9.317449e-08
+	9		9.532049e-08
+	10		9.471046e-08
+
+Hybrid initialization is done.
+
+  iter  continuity  x-velocity  y-velocity  z-velocity           k       omega       mx_nm        fy_n      lift_n      drag_n          cl          cd     time/iter
+     1  1.0000e+00  4.2697e-04  5.2520e-04  4.4304e-05  5.4766e-01  2.1479e+00 -1.2697e+01  9.1319e+00  5.5543e+00  4.1270e+01  5.6723e-02  4.2147e-01  0:00:22    4
+     2  6.9902e-01  3.0589e-04  3.5167e-04  1.8793e-05  8.9769e-01  4.8930e-01 -2.1529e+01  1.5616e+01  1.2668e+01  3.4354e+01  1.2937e-01  3.5084e-01  0:00:16    3
+     3  5.5749e-01  2.2298e-04  2.5501e-04  1.3976e-05  7.6435e-01  4.8304e-01 -2.8138e+01  2.0593e+01  1.9117e+01  1.7768e+01  1.9523e-01  1.8145e-01  0:00:10    2
+     4  4.5693e-01  1.6041e-04  1.8296e-04  1.1833e-05  4.6068e-01  4.7060e-01 -3.3355e+01  2.4509e+01  2.3724e+01  1.0035e+01  2.4228e-01  1.0248e-01  0:00:05    1
+     5  3.6714e-01  1.1489e-04  1.3121e-04  1.0740e-05  1.5810e-01  4.4656e-01 -3.7568e+01  2.7653e+01  2.7231e+01  6.0282e+00  2.7810e-01  6.1562e-02  0:00:00    0
+
+Writing to <bilgisayar>:"D:\Odev\Kanat\cfd\test.cas.h5" in NODE0 mode and compression level 1 ...
+Grouping cells for Laplace smoothing ...
+  Done.      688387 cells,     1 zone  ...
+     3086010 faces,     7 zones ...
+     1813273 nodes,     1 zone  ...
+  Done.
+
+  Writing boundary layer flags ...
+  Done.
+Done.
+
+Writing to <bilgisayar>:"D:\Odev\Kanat\cfd\test.dat.h5" in NODE0 mode and compression level 1 ...
+  Writing results.
+Done.
+>>> LOG.close()
+
+> /file/read-journal post.py
+Journal file names [()] 
+>>> import traceback
+>>> L = open(CASE + "_post_log.txt", "w")
+>>> def log(*a): L.write(" ".join(str(x) for x in a) + "\n"); L.flush()
+>>> S = solver.settings if hasattr(solver, "settings") else solver
+>>> try:
+    S.results.surfaces.plane_surface["z_orta"] = {"method": "xy-plane", "z": 1.5}
+    S.results.surfaces.plane_surface["z_kok"] = {"method": "xy-plane", "z": 0.3}
+    g = S.results.graphics.contour
+    g["p_kanat"] = {"field": "pressure", "surfaces_list": ["wing", "te", "tip"]}
+    g["v_orta"] = {"field": "velocity-magnitude", "surfaces_list": ["z_orta"]}
+    g["p_orta"] = {"field": "pressure", "surfaces_list": ["z_orta"]}
+    g["yplus"] = {"field": "y-plus", "surfaces_list": ["wing", "te", "tip"]}
+    log("OK", list(g.keys()))
+except Exception:
+    log(traceback.format_exc())
+>>> L.close()
+
+> /report/forces/wall-forces yes 0 1 0 no
+
+Forces
+                          Forces [N]                                                                                                                                Coefficients                                                                                                                             
+Zone                      Pressure                                      Viscous                                       Total                                         Pressure                                      Viscous                                       Total                                        
+te                        (0.023718536 0 4.0350879e-18)                 (0 0.00012258903 2.1665282e-06)               (0.023718536 0.00012258903 2.1665282e-06)     (0.00024222268 0 4.1207848e-20)               (0 1.2519257e-06 2.2125408e-08)               (0.00024222268 1.2519257e-06 2.2125408e-08)  
+tip                       (-8.4969258e-07 -3.6507817e-07 0.47737554)    (0.0642979 0.014646841 -3.7657674e-08)        (0.06429705 0.014646476 0.4773755)            (-8.6773829e-09 -3.7283167e-09 0.00487514)    (0.00065663453 0.0001495791 -3.8457445e-10)   (0.00065662585 0.00014957537 0.0048751396)   
+wing                      (-0.88464028 27.575266 -0.0027193078)         (4.4272895 0.06306012 0.021579232)            (3.5426492 27.638326 0.018859924)             (-0.009034282 0.28160907 -2.7770602e-05)      (0.045213159 0.00064399385 0.0002203753)      (0.036178877 0.28225307 0.0001926047)        
+------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- ---------------------------------------------
+Net                       (-0.86092259 27.575266 0.47465623)            (4.4915874 0.07782955 0.021581361)            (3.6306648 27.653095 0.49623759)              (-0.0087920679 0.28160907 0.0048473694)       (0.045869794 0.00079482488 0.00022039704)     (0.037077726 0.28240389 0.0050677664)        
+
+Forces - Direction Vector (0 1 0)
+                          Forces [N]                                      Coefficients                                   
+Zone                      Pressure        Viscous         Total           Pressure        Viscous         Total          
+te                        0               0.00012258903   0.00012258903   0               1.2519257e-06   1.2519257e-06  
+tip                       -3.6507817e-07  0.014646841     0.014646476     -3.7283167e-09  0.0001495791    0.00014957537  
+wing                      27.575266       0.06306012      27.638326       0.28160907      0.00064399385   0.28225307     
+------------------------- --------------- --------------- --------------- --------------- --------------- ---------------
+Net                       27.575266       0.07782955      27.653095       0.28160907      0.00079482488   0.28240389     
+
+> /report/forces/wall-forces yes 0.9962 0.0872 0 no
+
+Forces
+                          Forces [N]                                                                                                                                Coefficients                                                                                                                             
+Zone                      Pressure                                      Viscous                                       Total                                         Pressure                                      Viscous                                       Total                                        
+te                        (0.023718536 0 4.0350879e-18)                 (0 0.00012258903 2.1665282e-06)               (0.023718536 0.00012258903 2.1665282e-06)     (0.00024222268 0 4.1207848e-20)               (0 1.2519257e-06 2.2125408e-08)               (0.00024222268 1.2519257e-06 2.2125408e-08)  
+tip                       (-8.4969258e-07 -3.6507817e-07 0.47737554)    (0.0642979 0.014646841 -3.7657674e-08)        (0.06429705 0.014646476 0.4773755)            (-8.6773829e-09 -3.7283167e-09 0.00487514)    (0.00065663453 0.0001495791 -3.8457445e-10)   (0.00065662585 0.00014957537 0.0048751396)   
+wing                      (-0.88464028 27.575266 -0.0027193078)         (4.4272895 0.06306012 0.021579232)            (3.5426492 27.638326 0.018859924)             (-0.009034282 0.28160907 -2.7770602e-05)      (0.045213159 0.00064399385 0.0002203753)      (0.036178877 0.28225307 0.0001926047)        
+------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- ---------------------------------------------
+Net                       (-0.86092259 27.575266 0.47465623)            (4.4915874 0.07782955 0.021581361)            (3.6306648 27.653095 0.49623759)              (-0.0087920679 0.28160907 0.0048473694)       (0.045869794 0.00079482488 0.00022039704)     (0.037077726 0.28240389 0.0050677664)        
+
+Forces - Direction Vector (0.9962 0.0872 0)
+                          Forces [N]                                      Coefficients                                   
+Zone                      Pressure        Viscous         Total           Pressure        Viscous         Total          
+te                        0.02362819      1.0689666e-05   0.023638879     0.00024130003   1.0916692e-07   0.0002414092   
+tip                       -8.7829054e-07  0.065330175     0.065329297     -8.969436e-09   0.00066717652   0.00066716755  
+wing                      1.5232706       4.4159243       5.9391949       0.015556217     0.045097093     0.06065331     
+------------------------- --------------- --------------- --------------- --------------- --------------- ---------------
+Net                       1.5468979       4.4812651       6.0281631       0.015797508     0.045764379     0.061561887    
+
+> /report/forces/wall-forces yes -0.0872 0.9962 0 no
+
+Forces
+                          Forces [N]                                                                                                                                Coefficients                                                                                                                             
+Zone                      Pressure                                      Viscous                                       Total                                         Pressure                                      Viscous                                       Total                                        
+te                        (0.023718536 0 4.0350879e-18)                 (0 0.00012258903 2.1665282e-06)               (0.023718536 0.00012258903 2.1665282e-06)     (0.00024222268 0 4.1207848e-20)               (0 1.2519257e-06 2.2125408e-08)               (0.00024222268 1.2519257e-06 2.2125408e-08)  
+tip                       (-8.4969258e-07 -3.6507817e-07 0.47737554)    (0.0642979 0.014646841 -3.7657674e-08)        (0.06429705 0.014646476 0.4773755)            (-8.6773829e-09 -3.7283167e-09 0.00487514)    (0.00065663453 0.0001495791 -3.8457445e-10)   (0.00065662585 0.00014957537 0.0048751396)   
+wing                      (-0.88464028 27.575266 -0.0027193078)         (4.4272895 0.06306012 0.021579232)            (3.5426492 27.638326 0.018859924)             (-0.009034282 0.28160907 -2.7770602e-05)      (0.045213159 0.00064399385 0.0002203753)      (0.036178877 0.28225307 0.0001926047)        
+------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- ---------------------------------------------
+Net                       (-0.86092259 27.575266 0.47465623)            (4.4915874 0.07782955 0.021581361)            (3.6306648 27.653095 0.49623759)              (-0.0087920679 0.28160907 0.0048473694)       (0.045869794 0.00079482488 0.00022039704)     (0.037077726 0.28240389 0.0050677664)        
+
+Forces - Direction Vector (-0.0872 0.9962 0)
+                          Forces [N]                                      Coefficients                                   
+Zone                      Pressure        Viscous         Total           Pressure        Viscous         Total          
+te                        -0.0020682374   0.00012212208   -0.0019461154   -2.1121625e-05  1.2471569e-06   -1.9874468e-05 
+tip                       -2.8959503e-07  0.0089843243    0.0089840347    -2.9574542e-09  9.1751326e-05   9.1748369e-05  
+wing                      27.547369       -0.3232362      27.224133       0.28132418      -0.0033010106   0.27802316     
+------------------------- --------------- --------------- --------------- --------------- --------------- ---------------
+Net                       27.5453         -0.31412975     27.23117        0.28130305      -0.0032080121   0.27809504     
+
+> /report/forces/wall-moments yes 0 0 0 1 0 0 no
+
+Moments - Moment Center (0 0 0)
+                          Moments [N m]                                                                                                                             Coefficients                                                                                                                             
+Zone                      Pressure                                      Viscous                                       Total                                         Pressure                                      Viscous                                       Total                                        
+te                        (-6.7695767e-21 0.035811346 9.1858383e-06)    (-0.00017203088 -2.1665282e-06 0.00012258903) (-0.00017203088 0.035809179 0.00013177487)    (-6.9133484e-23 0.00036571904 9.3809264e-08)  (-1.7568446e-06 -2.2125408e-08 1.2519257e-06) (-1.7568446e-06 0.00036569692 1.3457349e-06) 
+tip                       (-0.0015109321 -0.1626675 4.445028e-07)       (-0.043940522 0.19289383 0.0071691172)        (-0.045451454 0.030226335 0.0071695617)       (-1.5430212e-05 -0.0016612222 4.5394312e-09)  (-0.00044873727 0.001969905 7.3213744e-05)    (-0.00046416748 0.00030868279 7.3218283e-05) 
+wing                      (-37.424934 -1.0305593 5.1231661)             (-0.097777873 6.5296144 0.0065515852)         (-37.522712 5.4990551 5.1297177)              (-0.38219762 -0.010524462 0.052319715)        (-0.00099854472 0.066682899 6.6907272e-05)    (-0.38319617 0.056158436 0.052386622)        
+------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- --------------------------------------------- ---------------------------------------------
+Net                       (-37.426445 -1.1574155 5.1231757)             (-0.14189043 6.7225061 0.013843291)           (-37.568336 5.5650907 5.137019)               (-0.38221305 -0.011819965 0.052319813)        (-0.0014490388 0.068652782 0.00014137294)     (-0.38366209 0.056832816 0.052461186)        
+
+Moments - Moment Center (0 0 0) Moment Axis (1 0 0)
+                          Moments [N m]                                   Coefficients                                   
+Zone                      Pressure        Viscous         Total           Pressure        Viscous         Total          
+te                        -6.7695767e-21  -0.00017203088  -0.00017203088  -6.9133484e-23  -1.7568446e-06  -1.7568446e-06 
+tip                       -0.0015109321   -0.043940522    -0.045451454    -1.5430212e-05  -0.00044873727  -0.00046416748 
+wing                      -37.424934      -0.097777873    -37.522712      -0.38219762     -0.00099854472  -0.38319617    
+------------------------- --------------- --------------- --------------- --------------- --------------- ---------------
+Net                       -37.426445      -0.14189043     -37.568336      -0.38221305     -0.0014490388   -0.38366209    
+
+> /report/surface-integrals/area-weighted-avg Available surfaces: (z_kok z_orta outlet inlet symmetry te wing tip)
+wing te tip () y-plus no
+
+           Area-Weighted Average
+                      Wall Yplus                     
+-------------------------------- --------------------
+                            wing            1.1841907
+                              te            12.658433
+                             tip            1.1301575
+                ---------------- --------------------
+                             Net             1.194667
+
+> /report/surface-integrals/facet-max Available surfaces: (z_kok z_orta outlet inlet symmetry te wing tip)
+wing te tip () y-plus no
+
+         Maximum of Facet Values
+                      Wall Yplus                     
+-------------------------------- --------------------
+                            wing            40.185612
+                              te            23.218664
+                             tip            27.270107
+                ---------------- --------------------
+                             Net            40.185612
+
+> /report/surface-integrals/area Available surfaces: (z_kok z_orta outlet inlet symmetry te wing tip)
+wing te tip () no
+
+                            Area                [m^2]
+-------------------------------- --------------------
+                            wing            6.0945579
+                              te         0.0060000003
+                             tip          0.076480659
+                ---------------- --------------------
+                             Net            6.1770386
+
+> /display/set/picture/driver png
+
+> /display/set/picture/x-resolution 1600
+
+> /display/set/picture/y-resolution 1000
+
+> /display/objects/display p_kanat
+
+> /display/views/restore-view isometric
+
+> /display/views/auto-scale
+
+> /display/save-picture test_p_kanat.png
+
+> /display/objects/display yplus
+
+> /display/save-picture test_yplus.png
+
+> /display/objects/display v_orta
+
+> /display/views/restore-view front
+
+> /display/views/camera/target 0.6 0 1.5
+
+> /display/views/camera/position 0.6 0 30
+
+> /display/views/camera/field 3.5 2.2
+
+> /display/save-picture test_v_orta.png
+
+> /display/objects/display p_orta
+
+> /display/save-picture test_p_orta.png
+
+> /file/stop-transcript
+Transcript Stop Time:  13:02:38, 12 Dec 2026 T�rkiye Standart Saati 
+Total Transcript Time: 2 Minute 8 Second.

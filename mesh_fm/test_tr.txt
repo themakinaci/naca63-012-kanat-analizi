@@ -1,0 +1,44 @@
+Transcript Start Time:  10:20:48, 12 Dec 2026 T�rkiye Standart Saati 
+Current Directory: "D:\Odev\Kanat\mesh_fm"
+
+Build Time: Feb  2 2026 16:22:05 EST  Build Id: 10262 
+Executable Path: C:/PROGRA~1/ANSYSI~1/v261/fluent/ntbin/win64/fluent.exe
+
+------------------------------------------------------------------------------------------
+ID    Hostname         Core  O.S.         PID    CPU Model Name                          
+------------------------------------------------------------------------------------------
+n3    <bilgisayar>  4/12  Windows-x64  40588  12th Gen Intel(R) Core(TM) i5-12400F    
+n2    <bilgisayar>  3/12  Windows-x64  32396  12th Gen Intel(R) Core(TM) i5-12400F    
+n1    <bilgisayar>  2/12  Windows-x64  37832  12th Gen Intel(R) Core(TM) i5-12400F    
+n0*   <bilgisayar>  1/12  Windows-x64  7228   12th Gen Intel(R) Core(TM) i5-12400F    
+host  <bilgisayar>        Windows-x64  37444  12th Gen Intel(R) Core(TM) i5-12400F    
+
+MPI Option Selected: intel
+Selected system interconnect: default
+------------------------------------------------------------------------------------------
+
+Cortex Process ID: 7140 
+License Server Path: () 
+
+> (display "scheme ok")
+scheme ok
+
+> /file/read-journal test.py
+Journal file names [()] /file/stop-transcript
+Journal file names [()] /exit yes
+Journal file names [()] >>> import sys
+>>> with open("test_out.txt","w") as f:
+    f.write("py ok\n")
+    f.write(repr(sorted(k for k in globals().keys() if not k.startswith('__')))+"\n")
+6
+572
+
+Error: Journal file "/file/stop-transcript" not found.
+Error Object: #f
+
+Interrupted.
+
+Warning: An error or interrupt occurred while reading the journal file.
+Some commands may not have been completed.
+
+

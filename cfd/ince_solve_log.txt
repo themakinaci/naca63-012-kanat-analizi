@@ -1,0 +1,26 @@
+==> read mesh
+    OK 
+==> mesh check
+    OK 
+==> k-omega SST
+    OK sst
+==> air 1.225 / mu
+    OK (1.225, 1.7897250000000002e-05)
+==> boundary conditions
+    zones: vi ['inlet'] po ['outlet'] sym ['symmetry'] wall ['te', 'wing', 'tip']
+    OK [{'option': 'value', 'value': 7.275}, {'option': 'value', 'value': 0.636}, {'option': 'value', 'value': 0}]
+==> reference values
+    OK (3.0, 1, 1.225, 7.3)
+==> report definitions
+    OK ['cd', 'drag_n', 'cl', 'lift_n']
+==> residual criteria
+    OK ['continuity', 'x-velocity', 'y-velocity', 'z-velocity', 'k', 'omega']
+==> coupled scheme
+    OK Coupled
+==> hybrid init
+    OK 
+==> iterate 500
+    OK 
+==> write case/data
+    OK 
+SOLVE DONE

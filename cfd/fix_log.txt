@@ -1,0 +1,4 @@
+gradient green-gauss-node-based
+wfgc {'enable': True, 'mode': 'fast'}
+hotr True
+DONE

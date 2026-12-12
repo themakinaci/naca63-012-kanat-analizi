@@ -1,0 +1,7 @@
+/file/start-transcript fix_tr.txt
+/file/read-journal fix_test.py
+
+/report/volume-integrals/maximum solid () velocity-magnitude no
+/report/volume-integrals/maximum solid () viscosity-ratio no
+/file/stop-transcript
+/exit yes

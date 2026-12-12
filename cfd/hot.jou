@@ -1,0 +1,9 @@
+/file/start-transcript hot_tr.txt
+/file/read-case-data ince.cas.h5
+/surface/iso-surface velocity-magnitude v15 () () 15 ()
+/surface/iso-surface viscosity-ratio tvr () () 50000 ()
+/file/export/ascii hot_v15.txt v15 () yes velocity-magnitude viscosity-ratio orthogonal-quality () no
+/file/export/ascii hot_tvr.txt tvr () yes velocity-magnitude viscosity-ratio () no
+/report/volume-integrals/maximum solid () velocity-magnitude viscosity-ratio () no
+/file/stop-transcript
+/exit yes

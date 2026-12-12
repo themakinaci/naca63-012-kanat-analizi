@@ -1,0 +1,804 @@
+Transcript Start Time:  16:40:40, 12 Dec 2026 T�rkiye Standart Saati 
+Current Directory: "D:\Odev\Kanat\mesh_fm"
+
+Build Time: Feb  2 2026 16:22:05 EST  Build Id: 10262 
+Executable Path: C:/PROGRA~1/ANSYSI~1/v261/fluent/ntbin/win64/fluent.exe
+
+------------------------------------------------------------------------------------------
+ID    Hostname         Core  O.S.         PID    CPU Model Name                          
+------------------------------------------------------------------------------------------
+n3    <bilgisayar>  4/12  Windows-x64  34900  12th Gen Intel(R) Core(TM) i5-12400F    
+n2    <bilgisayar>  3/12  Windows-x64  34932  12th Gen Intel(R) Core(TM) i5-12400F    
+n1    <bilgisayar>  2/12  Windows-x64  31552  12th Gen Intel(R) Core(TM) i5-12400F    
+n0*   <bilgisayar>  1/12  Windows-x64  35612  12th Gen Intel(R) Core(TM) i5-12400F    
+host  <bilgisayar>        Windows-x64  32424  12th Gen Intel(R) Core(TM) i5-12400F    
+
+MPI Option Selected: intel
+Selected system interconnect: default
+------------------------------------------------------------------------------------------
+
+Cortex Process ID: 12076 
+License Server Path: () 
+
+> /file/read-journal p_kaba.py ph1.py mesh_wt.py
+Journal file names [()] 
+>>> NAME = "kaba"
+>>> WING_SIZE = 0.08
+>>> MIN_SIZE = 0.004
+>>> MAX_SIZE = 1.0
+>>> GROWTH = 1.27
+>>> CURV_ANGLE = 30
+>>> N_LAYERS = 20
+>>> FIRST_H = 4.3e-5
+>>> BL_RATE = 1.25
+>>> HEX_MAX = 1.0
+>>> IMPROVE_LIMIT = 0.15
+>>> SPLIT_TIP = True
+>>> TIP_SIZE = 0.004
+>>> PRISM_PREFS = {}
+>>> BL_ON_TIP = True
+>>> LOCAL_PRISM = {}
+>>> EXTRA_WALLS = ["tip"] if SPLIT_TIP else []
+>>> BL_LABELS = ["wing", "tip"]
+>>> EXTRA_WALLS = ["te", "tip"]
+>>> BL_LABELS = ["wing", "tip"]
+>>> IMPROVE_PREFS = {"ShowVMImprovePreferences": True, "VIQualityIterations": 20, "VIQualityMinAngle": 0, "VIgnoreFeature": "yes"}
+>>> PHASE = 1
+>>> import traceback, json, os
+>>> PHASE = globals().get("PHASE", 0)
+>>> LOG = open(NAME + "_wt_log.txt", "a" if PHASE == 2 else "w")
+>>> PHASE1 = {"init", "import", "split tip", "local sizing", "tip sizing", "surface mesh"}
+>>> def log(*a):
+    LOG.write(" ".join(str(x) for x in a) + "\n"); LOG.flush()
+>>> def step(title, fn):
+    if (PHASE == 1 and title not in PHASE1) or (PHASE == 2 and title in PHASE1):
+        return None
+    log("==> " + title)
+    try:
+        r = fn()
+        log("    OK", r)
+        return True
+    except Exception:
+        log(traceback.format_exc())
+        raise
+>>> T = workflow.TaskObject
+>>> try:
+    step("init", lambda: workflow.InitializeWorkflow(WorkflowType="Watertight Geometry"))
+
+    def imp():
+        T["Import Geometry"].Arguments.set_state({
+            "FileName": os.path.abspath("kanat.agdb"),
+            "CadImportOptions": {"OneZonePer": "face"},
+            "LengthUnit": "m",
+        })
+        return T["Import Geometry"].Execute()
+    step("import", imp)
+
+    # Kanat ucu yuzunu (z = 3 m'de duz yuz) 'wing' etiketinden ayirip 'tip' yap.
+    # Boylece sinir tabakasi uca degil, sadece kanat govdesi + firar kenarina buyur.
+    def split_tip():
+        mu = meshing_utilities
+        tip = None
+        for name in ["origin-wing", "origin-wing.1", "origin-wing.2", "origin-wing.3"]:
+            try:
+                zid = mu.convert_zone_name_strings_to_ids(zone_name_list=[name])
+                bb = mu.get_bounding_box_of_zone_list(zone_id_list=zid)
+                log("   ", name, zid, bb)
+                lo, hi = bb[0], bb[1]
+                if abs(hi[2] - lo[2]) < 1e-4 and abs(lo[2] - 3.0) < 1e-3:
+                    tip = name
+            except Exception as e:
+                log("   ", name, "ERR", e)
+        if tip is None:
+            raise RuntimeError("uc yuzu bulunamadi")
+        mu.remove_labels_on_face_zones(face_zone_name_list=[tip], label_name_list=["wing"])
+        mu.add_labels_on_face_zones(face_zone_name_list=[tip], label_name_list=["tip"])
+        return tip
+    if SPLIT_TIP:
+        step("split tip", split_tip)
+
+    def sizing():
+        T["Add Local Sizing"].Arguments.set_state({
+            "AddChild": "yes",
+            "BOIControlName": "wing_face",
+            "BOIExecution": "Face Size",
+            "BOIFaceLabelList": ["wing", "tip"] if SPLIT_TIP else ["wing"],
+            "BOIGrowthRate": GROWTH,
+            "BOISize": WING_SIZE,
+        })
+        return T["Add Local Sizing"].AddChildAndUpdate()
+    step("local sizing", sizing)
+
+    def tip_sizing():
+        T["Add Local Sizing"].Arguments.set_state({
+            "AddChild": "yes",
+            "BOIControlName": "tip_face",
+            "BOIExecution": "Face Size",
+            "BOIFaceLabelList": ["tip"],
+            "BOIGrowthRate": GROWTH,
+            "BOISize": TIP_SIZE,
+        })
+        return T["Add Local Sizing"].AddChildAndUpdate()
+    if SPLIT_TIP and TIP_SIZE:
+        step("tip sizing", tip_sizing)
+
+    def surf():
+        T["Generate the Surface Mesh"].Arguments.set_state({
+            "CFDSurfaceMeshControls": {
+                "MinSize": MIN_SIZE,
+                "MaxSize": MAX_SIZE,
+                "GrowthRate": GROWTH,
+                "CurvatureNormalAngle": CURV_ANGLE,
+                "SizeFunctions": "Curvature & Proximity",
+                "CellsPerGap": 1,
+                "ScopeProximityTo": "edges",
+            },
+        })
+        return T["Generate the Surface Mesh"].Execute()
+    step("surface mesh", surf)
+
+    def relabel():
+        mu = meshing_utilities
+        ids = mu.get_face_zones(filter="wing*")
+        log("    wing zones:", ids, mu.convert_zone_ids_to_name_strings(zone_id_list=ids))
+        out = {}
+        for z in ids:
+            nm = mu.convert_zone_ids_to_name_strings(zone_id_list=[z])[0]
+            lo, hi = mu.get_bounding_box_of_zone_list(zone_id_list=[z])
+            log("     ", z, nm, lo, hi, "labels:", mu.get_labels_on_face_zones(face_zone_id_list=[z]))
+            if abs(hi[2] - lo[2]) < 1e-4 and abs(lo[2] - 3.0) < 1e-3:
+                kind = "tip"
+            elif lo[0] > 0.99:
+                kind = "te"
+            else:
+                kind = "wing"
+            out[nm] = kind
+            if kind != "wing":
+                try: mu.remove_labels_on_face_zones(face_zone_name_list=[nm], label_name_list=["wing"])
+                except Exception as e: log("      remove ERR", e)
+                mu.add_labels_on_face_zones(face_zone_name_list=[nm], label_name_list=[kind])
+                mu.rename_face_zone(zone_id=z, new_name=kind)
+        log("    after:", [(z, mu.convert_zone_ids_to_name_strings(zone_id_list=[z]), mu.get_labels_on_face_zones(face_zone_id_list=[z])) for z in mu.get_face_zones(filter="*")])
+        return out
+    if PHASE == 2:
+        step("relabel wing zones", relabel)
+
+    def desc():
+        T["Describe Geometry"].Arguments.set_state({
+            "SetupType": "The geometry consists of only fluid regions with no voids",
+            "CappingRequired": "No",
+            "WallToInternal": "No",
+            "InvokeShareTopology": "No",
+            "Multizone": "No",
+        })
+        T["Describe Geometry"].UpdateChildTasks(SetupTypeChanged=False)
+        return T["Describe Geometry"].Execute()
+    step("describe geometry", desc)
+
+    def bnd():
+        T["Update Boundaries"].Arguments.set_state({
+            "BoundaryLabelList": ["inlet", "outlet", "symmetry", "wing"] + EXTRA_WALLS,
+            "BoundaryLabelTypeList": ["velocity-inlet", "pressure-outlet", "symmetry", "wall"] + ["wall"] * len(EXTRA_WALLS),
+        })
+        return T["Update Boundaries"].Execute()
+    step("update boundaries", bnd)
+
+    step("update regions", lambda: T["Update Regions"].Execute())
+
+    def bl():
+        T["Add Boundary Layers"].Arguments.set_state({
+            "BLControlName": "wing_bl",
+            "OffsetMethodType": "uniform",
+            "NumberOfLayers": N_LAYERS,
+            "FirstHeight": FIRST_H,
+            "Rate": BL_RATE,
+            "FaceScope": {"GrowOn": "selected-labels"},
+            "BlLabelList": BL_LABELS,
+            "LocalPrismPreferences": LOCAL_PRISM,
+        })
+        return T["Add Boundary Layers"].AddChildAndUpdate(DeferUpdate=False)
+    step("boundary layers", bl)
+
+    try:
+        pp = T["Generate the Volume Mesh"].Arguments.PrismPreferences
+        for k in ["StairStep", "PrismStairStepOptions", "PrismKeepFirstLayer", "IgnoreInflation", "MergeBoundaryLayers", "PrismMaxAspectRatio", "NormalSmoothRelaxationFactor", "StairstepExposedQuads"]:
+            a = getattr(pp, k)
+            try: av = a.allowed_values()
+            except Exception as e: av = "?"
+            log("   pref", k, a(), av)
+    except Exception as e:
+        log("pref ERR", e)
+
+    def vol():
+        T["Generate the Volume Mesh"].Arguments.set_state({
+            "VolumeFill": "poly-hexcore",
+            "VolumeFillControls": {"HexMaxCellLength": HEX_MAX},
+            "VolumeMeshPreferences": {"QualityMethod": "Orthogonal", "QualityWarningLimit": 0.1},
+            "PrismPreferences": PRISM_PREFS,
+        })
+        return T["Generate the Volume Mesh"].Execute()
+    step("volume mesh", vol)
+    try:
+        log("worst:", meshing_utilities.print_worst_quality_cell(cell_zone_list=["solid"], measure="Orthogonal Quality"))
+    except Exception as e:
+        log("worst ERR", e)
+
+    def improve():
+        T["Generate the Volume Mesh"].InsertNextTask(CommandName="ImproveVolumeMesh")
+        T["Improve Volume Mesh"].Arguments.set_state({
+            "QualityMethod": "Orthogonal",
+            "CellQualityLimit": IMPROVE_LIMIT,
+            **({"VMImprovePreferences": IMPROVE_PREFS} if globals().get("IMPROVE_PREFS") else {}),
+        })
+        log("improve args", T["Improve Volume Mesh"].Arguments())
+        return T["Improve Volume Mesh"].Execute()
+    if IMPROVE_LIMIT:
+        step("improve volume mesh", improve)
+    log("ALL DONE" if PHASE != 1 else "PHASE1 DONE")
+except Exception:
+    log("FAILED")
+True
+
+Importing one geom object per program-controlled and one zone per face ...
+    C:\\Program Files\\ANSYS Inc\\v261\\commonfiles\\CPython\\3_10\\winx64\\Release\\python\\..\\Ansys\\TGrid\\CADReaders.py started by <kullanici> on <bilgisayar> winx64 on Sat Dec 12 16:40:43 2026
+    using Python 3.10.19 (remotes/origin/54ee32c922d15cece27c63aab31ba27b8fb8da4e-dirty:54ee32c9, Dec  2 2) [MSC v.1942 64 bit (AMD64)]
+    
+    using Ansys.Meshing.FieldMesher build Feb  3 2026 15:07:12
+    
+    running ANSYS TGrid CADToTGridConverter ...
+    setting up parameters ...
+    setting up parameters done.
+    running conversion ...
+    converting 1 file(s) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076/out1797082842.84814812076.tgf'
+    converting file 'kanat.agdb' (1 of 1) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076'
+    importing data ...
+    importing meshing model from PartMgr from file 'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb' ...
+    setting enclosure and symmetry processing to False
+    setting transfer named selections to True
+    setting named selection prefixes to ''
+    setting mixed import resolution type to 'SolidAndSurface'
+    setting target application to 'FluentMeshing'
+    attaching to assembly ...
+    attaching to assembly done in 8.115 [s]
+    processing assembly 'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb' with ID 1
+    length unit = [m]
+    processing part 'Solid' with ID 3
+    processing named selection 'outlet'
+    processing named selection 'inlet'
+    processing named selection 'symmetry'
+    processing named selection 'wing'
+    processing data ...
+    removing named collections of entities ...
+    removing named collections of entities stopped, no named collections selected.
+        Data information
+            Meshing model
+                Attributes:
+                    'LengthUnit': '[m]'
+                Entity summary:
+                    Collection: 4
+                    Component : 2
+                    Body      : 1
+                    Shell     : 1
+                    Face      : 9
+                    Loop      : 10
+                    Edge      : 18
+                    Vertex    : 12
+                    Surface   : 9
+                    Curve     : 18
+                Tessellation summary:
+                    Face facets  : 120
+                    Edge segments: 60
+                Bounding box:
+                    (-10, -10, 0) x (21, 10, 13)
+                Assembly component hierarchy:
+                    'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb'
+                      'Solid'
+                NamedCollections:
+                    'outlet'
+                    'inlet'
+                    'symmetry'
+                    'wing'
+    
+    
+    exporting FLTG data to file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076\\out1797082842.84814812076.tgf' ...
+    writing face-based mesh file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076\\out1797082842.84814812076.tgf' ...
+    ======== Exported Data ========
+    Entity summary:
+        Object       : 1
+        Object region: 5
+        Zone         : 9
+    
+    running conversion done.
+    running ANSYS TGrid CADToTGridConverter done.
+    ran ANSYS TGrid CADToTGridConverter in 8.250 [s]
+
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076/out1797082842.84814812076.tgf"...
+
+nodes: 62
+faces: 120
+cells: 0
+analyzing boundary connectivity...done.
+
+
+---------------- Import of kanat, consisting of one single part/object , complete. 
+ 
+
+---------------- Import complete in  0.18 minutes.
+True
+
+===============Message from the Cortex Process================================
+
+Compute processes interrupted. Processing can be resumed.
+
+==============================================================================
+
+Error at Node 0: 0-get-thread-list-bounding-box : no threads specified
+True
+
+---------------- The Global Growth Rate was adjusted to 1.27 
+
+---------------- A local size of 0.08 was added to wing_face
+True
+
+---------------- A local size of 0.004 was added to tip_face
+True
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\TaskObject3.msh.h5" ...
+writing 1 node zones
+writing 0 edge zones 
+writing 9 face zones 
+writing node curvature data
+done.
+---------------- The Global Max size was adjusted to 1 
+    processing size functions/scoped sizing to create Size Field...
+
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\kanat.sf"...
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\kanat.sf"...
+Done.
+
+
+Importing one mesh object per program-controlled and one zone per body ...
+    C:\\Program Files\\ANSYS Inc\\v261\\commonfiles\\CPython\\3_10\\winx64\\Release\\python\\..\\Ansys\\TGrid\\CADReaders.py started by <kullanici> on <bilgisayar> winx64 on Sat Dec 12 16:40:57 2026
+    using Python 3.10.19 (remotes/origin/54ee32c922d15cece27c63aab31ba27b8fb8da4e-dirty:54ee32c9, Dec  2 2) [MSC v.1942 64 bit (AMD64)]
+    
+    using Ansys.Meshing.FieldMesher build Feb  3 2026 15:07:12
+    
+    running ANSYS TGrid CADToTGridConverter ...
+    setting up parameters ...
+    setting up parameters done.
+    running conversion ...
+    converting 1 file(s) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076/out1797082856.82303412076.tgf'
+    converting file 'kanat.agdb.pmdb' (1 of 1) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076'
+    importing data ...
+    importing meshing model from PartMgr from file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076\\\\kanat.agdb.pmdb' ...
+    setting enclosure and symmetry processing to False
+    setting transfer named selections to True
+    setting named selection prefixes to ''
+    setting mixed import resolution type to 'SolidAndSurface'
+    setting target application to 'FluentMeshing'
+    initializing part manager from file ...
+    processing assembly 'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb' with ID 1
+    length unit = [m]
+    processing part 'Solid' with ID 3
+    processing named selection 'outlet'
+    processing named selection 'inlet'
+    processing named selection 'symmetry'
+    processing named selection 'wing'
+    processing data ...
+    loading size function background grid from file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076\\\\kanat.sf' ...
+    reading size function background grid file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076\\\\kanat.sf' ...
+     Read 89509 vertices
+    initializing size function background grid done in 0.045 [s]
+    tessellating 9 faces done in 10.432 [s]
+    removing named collections of entities ...
+    removing named collections of entities stopped, no named collections selected.
+        Data information
+            Meshing model
+                Attributes:
+                    'LengthUnit': '[m]'
+                Entity summary:
+                    Collection: 4
+                    Component : 2
+                    Body      : 1
+                    Shell     : 1
+                    Face      : 9
+                    Loop      : 10
+                    Edge      : 18
+                    Vertex    : 12
+                    Surface   : 9
+                    Curve     : 18
+                Tessellation summary:
+                    Face facets  : 54446
+                    Edge segments: 2164
+                Bounding box:
+                    (-10, -10, 0) x (21, 10, 13)
+                Assembly component hierarchy:
+                    'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb'
+                      'Solid'
+                NamedCollections:
+                    'outlet'
+                    'inlet'
+                    'symmetry'
+                    'wing'
+    
+    
+    exporting FLTG data to file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076\\out1797082856.82303412076.tgf' ...
+    writing face-based mesh file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12076\\out1797082856.82303412076.tgf' ...
+    ======== Exported Data ========
+    Entity summary:
+        Object       : 1
+        Object region: 5
+        Zone         : 4
+    
+    running conversion done.
+    running ANSYS TGrid CADToTGridConverter done.
+    ran ANSYS TGrid CADToTGridConverter in 10.601 [s]
+
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076/out1797082856.82303412076.tgf"...
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076/out1797082856.82303412076.tgf"...
+nodes: 27225
+faces: 54446
+cells: 0
+appending mesh...
+done.
+
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\\kanat.sf"...
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\\kanat.sf"...
+ Read 89509 vertices
+0 faces marked.
+
+    computing regions...done
+Deleting import_curvature_0
+Deleting import_proximity_0
+    processing size functions/scoped sizing to create Size Field...
+
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\kanat.sf"...
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\kanat.sf"...
+Done.
+
+
+remeshing...
+
+
+------------------------- --------------------- -------------------- ---------------- ----------
+                     name skewed-cells (> 0.80)    averaged-skewness maximum-skewness face count
+------------------------- --------------------- -------------------- ---------------- ----------
+
+                    solid                     0          0.048357278       0.66813375      52192
+------------------------- --------------------- -------------------- ---------------- ----------
+                     name skewed-cells (> 0.80)    averaged-skewness maximum-skewness face count
+------------------------- --------------------- -------------------- ---------------- ----------
+
+                    solid                     0          0.048357278       0.66813375      52192
+
+---------------- After Surface mesh, the model consists of 1 fluid/solid regions and 0 voids.
+
+---------------- Surface Meshing of kanat complete in  0.23 minutes, with a maximum skewness of  0.67. 
+
+True
+Illegitimate input at /print_worst_quality_cell; cell_zone_list
+
+Error: Invalid inputs. () ()  Orthogonal Quality
+Error Object: #f
+>>> LOG.close()
+
+> /boundary/separate/sep-face-zone-by-angle wing () 45 yes
+
+separate wing into 3 zones
+moved 32892 faces to wing:1248
+moved 10412 faces to wing:1249
+
+> /boundary/manage/list
+
+      id                            name                 type    count      tri     quad
+  ______   _____________________________   __________________   ______   ______   ______
+    1249                       wing:1249                 wall    10412    10412        0
+      35                            wing                 wall    32892    32892        0
+    1248                       wing:1248                 wall     1414     1414        0
+      34                        symmetry                 wall     2873     2873        0
+      33                           inlet                 wall     3985     3985        0
+      32                          outlet                 wall      616      616        0
+      10                   origin-wing.2             geometry       25       25        0
+       9                   origin-wing.1             geometry       52       52        0
+       8                     origin-wing             geometry        2        2        0
+       7                   origin-outlet             geometry        2        2        0
+       6                  origin-inlet.3             geometry        2        2        0
+       5                  origin-inlet.2             geometry        2        2        0
+       4                  origin-inlet.1             geometry        2        2        0
+       3                    origin-inlet             geometry        2        2        0
+       2                 origin-symmetry             geometry       31       31        0
+
+> /file/read-journal ph2.py mesh_wt.py
+Journal file names [()] 
+>>> PHASE = 2
+>>> import traceback, json, os
+>>> PHASE = globals().get("PHASE", 0)
+>>> LOG = open(NAME + "_wt_log.txt", "a" if PHASE == 2 else "w")
+>>> PHASE1 = {"init", "import", "split tip", "local sizing", "tip sizing", "surface mesh"}
+>>> def log(*a):
+    LOG.write(" ".join(str(x) for x in a) + "\n"); LOG.flush()
+>>> def step(title, fn):
+    if (PHASE == 1 and title not in PHASE1) or (PHASE == 2 and title in PHASE1):
+        return None
+    log("==> " + title)
+    try:
+        r = fn()
+        log("    OK", r)
+        return True
+    except Exception:
+        log(traceback.format_exc())
+        raise
+>>> T = workflow.TaskObject
+>>> try:
+    step("init", lambda: workflow.InitializeWorkflow(WorkflowType="Watertight Geometry"))
+
+    def imp():
+        T["Import Geometry"].Arguments.set_state({
+            "FileName": os.path.abspath("kanat.agdb"),
+            "CadImportOptions": {"OneZonePer": "face"},
+            "LengthUnit": "m",
+        })
+        return T["Import Geometry"].Execute()
+    step("import", imp)
+
+    # Kanat ucu yuzunu (z = 3 m'de duz yuz) 'wing' etiketinden ayirip 'tip' yap.
+    # Boylece sinir tabakasi uca degil, sadece kanat govdesi + firar kenarina buyur.
+    def split_tip():
+        mu = meshing_utilities
+        tip = None
+        for name in ["origin-wing", "origin-wing.1", "origin-wing.2", "origin-wing.3"]:
+            try:
+                zid = mu.convert_zone_name_strings_to_ids(zone_name_list=[name])
+                bb = mu.get_bounding_box_of_zone_list(zone_id_list=zid)
+                log("   ", name, zid, bb)
+                lo, hi = bb[0], bb[1]
+                if abs(hi[2] - lo[2]) < 1e-4 and abs(lo[2] - 3.0) < 1e-3:
+                    tip = name
+            except Exception as e:
+                log("   ", name, "ERR", e)
+        if tip is None:
+            raise RuntimeError("uc yuzu bulunamadi")
+        mu.remove_labels_on_face_zones(face_zone_name_list=[tip], label_name_list=["wing"])
+        mu.add_labels_on_face_zones(face_zone_name_list=[tip], label_name_list=["tip"])
+        return tip
+    if SPLIT_TIP:
+        step("split tip", split_tip)
+
+    def sizing():
+        T["Add Local Sizing"].Arguments.set_state({
+            "AddChild": "yes",
+            "BOIControlName": "wing_face",
+            "BOIExecution": "Face Size",
+            "BOIFaceLabelList": ["wing", "tip"] if SPLIT_TIP else ["wing"],
+            "BOIGrowthRate": GROWTH,
+            "BOISize": WING_SIZE,
+        })
+        return T["Add Local Sizing"].AddChildAndUpdate()
+    step("local sizing", sizing)
+
+    def tip_sizing():
+        T["Add Local Sizing"].Arguments.set_state({
+            "AddChild": "yes",
+            "BOIControlName": "tip_face",
+            "BOIExecution": "Face Size",
+            "BOIFaceLabelList": ["tip"],
+            "BOIGrowthRate": GROWTH,
+            "BOISize": TIP_SIZE,
+        })
+        return T["Add Local Sizing"].AddChildAndUpdate()
+    if SPLIT_TIP and TIP_SIZE:
+        step("tip sizing", tip_sizing)
+
+    def surf():
+        T["Generate the Surface Mesh"].Arguments.set_state({
+            "CFDSurfaceMeshControls": {
+                "MinSize": MIN_SIZE,
+                "MaxSize": MAX_SIZE,
+                "GrowthRate": GROWTH,
+                "CurvatureNormalAngle": CURV_ANGLE,
+                "SizeFunctions": "Curvature & Proximity",
+                "CellsPerGap": 1,
+                "ScopeProximityTo": "edges",
+            },
+        })
+        return T["Generate the Surface Mesh"].Execute()
+    step("surface mesh", surf)
+
+    def relabel():
+        mu = meshing_utilities
+        ids = mu.get_face_zones(filter="wing*")
+        log("    wing zones:", ids, mu.convert_zone_ids_to_name_strings(zone_id_list=ids))
+        out = {}
+        for z in ids:
+            nm = mu.convert_zone_ids_to_name_strings(zone_id_list=[z])[0]
+            lo, hi = mu.get_bounding_box_of_zone_list(zone_id_list=[z])
+            log("     ", z, nm, lo, hi, "labels:", mu.get_labels_on_face_zones(face_zone_id_list=[z]))
+            if abs(hi[2] - lo[2]) < 1e-4 and abs(lo[2] - 3.0) < 1e-3:
+                kind = "tip"
+            elif lo[0] > 0.99:
+                kind = "te"
+            else:
+                kind = "wing"
+            out[nm] = kind
+            if kind != "wing":
+                try: mu.remove_labels_on_face_zones(face_zone_name_list=[nm], label_name_list=["wing"])
+                except Exception as e: log("      remove ERR", e)
+                mu.add_labels_on_face_zones(face_zone_name_list=[nm], label_name_list=[kind])
+                mu.rename_face_zone(zone_id=z, new_name=kind)
+        log("    after:", [(z, mu.convert_zone_ids_to_name_strings(zone_id_list=[z]), mu.get_labels_on_face_zones(face_zone_id_list=[z])) for z in mu.get_face_zones(filter="*")])
+        return out
+    if PHASE == 2:
+        step("relabel wing zones", relabel)
+
+    def desc():
+        T["Describe Geometry"].Arguments.set_state({
+            "SetupType": "The geometry consists of only fluid regions with no voids",
+            "CappingRequired": "No",
+            "WallToInternal": "No",
+            "InvokeShareTopology": "No",
+            "Multizone": "No",
+        })
+        T["Describe Geometry"].UpdateChildTasks(SetupTypeChanged=False)
+        return T["Describe Geometry"].Execute()
+    step("describe geometry", desc)
+
+    def bnd():
+        T["Update Boundaries"].Arguments.set_state({
+            "BoundaryLabelList": ["inlet", "outlet", "symmetry", "wing"] + EXTRA_WALLS,
+            "BoundaryLabelTypeList": ["velocity-inlet", "pressure-outlet", "symmetry", "wall"] + ["wall"] * len(EXTRA_WALLS),
+        })
+        return T["Update Boundaries"].Execute()
+    step("update boundaries", bnd)
+
+    step("update regions", lambda: T["Update Regions"].Execute())
+
+    def bl():
+        T["Add Boundary Layers"].Arguments.set_state({
+            "BLControlName": "wing_bl",
+            "OffsetMethodType": "uniform",
+            "NumberOfLayers": N_LAYERS,
+            "FirstHeight": FIRST_H,
+            "Rate": BL_RATE,
+            "FaceScope": {"GrowOn": "selected-labels"},
+            "BlLabelList": BL_LABELS,
+            "LocalPrismPreferences": LOCAL_PRISM,
+        })
+        return T["Add Boundary Layers"].AddChildAndUpdate(DeferUpdate=False)
+    step("boundary layers", bl)
+
+    try:
+        pp = T["Generate the Volume Mesh"].Arguments.PrismPreferences
+        for k in ["StairStep", "PrismStairStepOptions", "PrismKeepFirstLayer", "IgnoreInflation", "MergeBoundaryLayers", "PrismMaxAspectRatio", "NormalSmoothRelaxationFactor", "StairstepExposedQuads"]:
+            a = getattr(pp, k)
+            try: av = a.allowed_values()
+            except Exception as e: av = "?"
+            log("   pref", k, a(), av)
+    except Exception as e:
+        log("pref ERR", e)
+
+    def vol():
+        T["Generate the Volume Mesh"].Arguments.set_state({
+            "VolumeFill": "poly-hexcore",
+            "VolumeFillControls": {"HexMaxCellLength": HEX_MAX},
+            "VolumeMeshPreferences": {"QualityMethod": "Orthogonal", "QualityWarningLimit": 0.1},
+            "PrismPreferences": PRISM_PREFS,
+        })
+        return T["Generate the Volume Mesh"].Execute()
+    step("volume mesh", vol)
+    try:
+        log("worst:", meshing_utilities.print_worst_quality_cell(cell_zone_list=["solid"], measure="Orthogonal Quality"))
+    except Exception as e:
+        log("worst ERR", e)
+
+    def improve():
+        T["Generate the Volume Mesh"].InsertNextTask(CommandName="ImproveVolumeMesh")
+        T["Improve Volume Mesh"].Arguments.set_state({
+            "QualityMethod": "Orthogonal",
+            "CellQualityLimit": IMPROVE_LIMIT,
+            **({"VMImprovePreferences": IMPROVE_PREFS} if globals().get("IMPROVE_PREFS") else {}),
+        })
+        log("improve args", T["Improve Volume Mesh"].Arguments())
+        return T["Improve Volume Mesh"].Execute()
+    if IMPROVE_LIMIT:
+        step("improve volume mesh", improve)
+    log("ALL DONE" if PHASE != 1 else "PHASE1 DONE")
+except Exception:
+    log("FAILED")
+True
+
+---------------- Velocity-inlet zone type was automatically assigned to zones containing the string '*inlet*'.
+
+---------------- Pressure-outlet zone type was automatically assigned to zones containing the string '*outlet*'.
+
+---------------- Symmetry zone type was automatically assigned to zones containing the string '*symmetry*'.
+
+---------------- Describe Geometry task complete in  0.00 minutes.
+True
+
+---------------- Boundary Conditions Updated
+True
+
+---------------- Regions Updated
+True
+
+Created Scoped Prism: wing_bl
+
+---------------- Inflation control added to solid
+True
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\TaskObject11.msh.h5" ...
+writing 16 node zones
+writing 15 edge zones 
+writing 15 face zones 
+writing node curvature data
+done.
+    updating regions...
+    done.
+checking object "solid"...
+    skipping validating regions of mesh object "solid"...done.
+auto meshing object solid...
+
+processing scoped prisms...
+    starting orientation...
+done.
+    setting prism growth...done.
+done.
+Identifying Topology...
+
+The octree hexcore cells will be refined using local surface mesh sizes and body of influence (boi) size controls, if there are any defined.
+Generating Prisms...
+
+---- Warning --- Prism stair-step has occured in 7 location(s).
+
+Generating initial mesh...
+
+Refining mesh...
+
+Create polyhedra ...
+
+delete virtual and dead zones.
+
+Merging zones...
+
+Cleaning up dead entities...
+
+
+Merging Domains...
+done.
+
+                     name       id  cells (quality < 0.1)  minimum quality cell count
+------------------------- -------- ---------------------- ---------------- ----------
+                    solid     1367                   1204      0.043355769     459705
+
+                     name       id  cells (quality < 0.1)  minimum quality cell count
+------------------------- -------- ---------------------- ---------------- ----------
+          Overall Summary     none                   1204      0.043355769     459705
+
+Total Number of Cell Zones : 1
+
+[Quality Measure : Orthogonal Quality]
+
+---------------- Volume mesh creation completed in :  1.70 minutes
+
+---------------- 459705 cells were created in :  1.71 minutes
+
+---------------- Poor quality cells are being displayed.
+
+---- Warning--- The mesh has a minimum Orthogonal Quality of: 0.043.
+
+---- Warning--- Insert the Improve Volume Mesh task to obtain a better quality.
+
+---- Warning--- Stair-stepping of all boundary layers occurred at 7 locations 
+
+---------------- The volume meshing of solid is complete.
+
+True
+Illegitimate input at /print_worst_quality_cell; cell_zone_list
+
+Error: Invalid inputs. () ()  Orthogonal Quality
+Error Object: #f
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12076\TaskObject15.msh.h5" ...
+writing 6 node zones
+writing 6 edge zones 
+writing 7 face zones 
+writing 1 cell zones 
+writing boundary layer flags
+writing node curvature data

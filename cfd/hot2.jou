@@ -1,0 +1,8 @@
+/file/start-transcript hot2_tr.txt
+/file/read-case-data ince.cas.h5
+/report/volume-integrals/maximum solid () velocity-magnitude no
+/report/volume-integrals/maximum solid () viscosity-ratio no
+/surface/iso-surface velocity-magnitude v100 () () 100 ()
+/file/export/ascii hot_v100.txt v100 () yes orthogonal-quality viscosity-ratio () no
+/file/stop-transcript
+/exit yes

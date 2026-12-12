@@ -1,0 +1,87 @@
+# NACA 63-012 dikdörtgen kanat: CFD + yapısal analiz (Ansys Student 2026 R1)
+
+Bir dikdörtgen kanadın 3B akış analizi (Fluent, k-ω SST) ve bu akıştan gelen basınçla yapılan yapısal analizi (Mechanical, 2 mm alüminyum kabuk). Sonuçlar XFLR5 ile karşılaştırıldı. Mesh kurulumu, çözüm ve son işlem script/journal ile yapıldı. Her sayının kaynağı olan log ve transcript dosyaları depoda.
+
+*Rectangular NACA 63-012 wing, Re = 5×10⁵, α = 5°: Fluent RANS (k-ω SST) with a 3-mesh independence study, one-way FSI to a 2 mm aluminium shell in Mechanical, compared with XFLR5. All runs were scripted on Ansys Student 2026 R1. Logs for every reported number are included.*
+
+![Kanat yüzey basıncı](cfd/ince_p_kanat.png)
+
+## Problem
+
+| | |
+|---|---|
+| Profil | NACA 63-012, veter 1 m, firar kenarı 2 mm küt |
+| Kanat | Açıklık 6 m → yarım model 3 m, kökte simetri |
+| Akış | U = 7,30 m/s, Re = 5×10⁵, α = 5°, ρ = 1,225 kg/m³ |
+| Akış alanı | Önde 10c, arkada 20c, üst/alt 10c, yanda 10c |
+| Türbülans | k-ω SST, giriş türbülans yoğunluğu %1, viskozite oranı 10 |
+| Yapı | 2 mm Aluminum Alloy kabuk, kökte ankastre, Fluent basıncı aktarıldı |
+
+## Sonuçlar (yarım model)
+
+| | Kaba | Orta | İnce | XFLR5 3B (VLM2) |
+|---|---|---|---|---|
+| Hücre sayısı | 459.705 | 688.387 | 801.005 | – |
+| CL | 0,3728 | 0,3822 | 0,3824 | 0,3719 |
+| CD | 0,01994 | 0,02028 | 0,02032 | 0,01475 |
+| Taşıma [N] | 36,51 | 37,42 | 37,45 | – |
+| Kök eğilme momenti [N·m] | 49,61 | 50,80 | 50,83 | – |
+| Ortalama y⁺ (kanat yüzeyi) | 0,47 | 0,51 | 0,51 | – |
+
+Orta ile ince mesh arasındaki fark CL için %0,07, moment için %0,06.
+
+| Yapısal mesh | Eleman | Uç deformasyonu | Maks. eşdeğer gerilme |
+|---|---|---|---|
+| Kaba (20 mm) | 15.643 | 0,236 mm | 0,81 MPa |
+| Orta (14,5 mm) | 29.614 | 0,234 mm | 0,84 MPa |
+| İnce (10,5 mm) | 56.496 | 0,234 mm | 0,87 MPa |
+
+Denge kontrolü: Mechanical'daki kök tepkileri, Fluent'in basınç kuvveti ve momentiyle %0,23 içinde örtüşüyor:
+
+| | Fluent (basınç) | Mechanical (ince) |
+|---|---|---|
+| Fy [N] | 37,42 | 37,50 |
+| Mx [N·m] | 50,74 | 50,85 |
+
+Tüm tablolar, kuvvetlerin basınç/viskoz ayrımı ve açıklamalar: [sonuclar.md](sonuclar.md).
+
+| Hız, z = 1,5 m kesiti | Kanat yüzeyinde y⁺ |
+|---|---|
+| ![hız](cfd/ince_v_orta.png) | ![y+](cfd/ince_yplus.png) |
+
+| Toplam deformasyon | Eşdeğer gerilme |
+|---|---|
+| ![deformasyon](yapisal/ince_deformasyon.png) | ![gerilme](yapisal/ince_gerilme.png) |
+
+## Sınırlamalar
+
+- **Kaba mesh kalitesi:** Minimum orthogonal quality 0,097, hedef olan 0,10'un biraz altında. Bozuk hücreler kanat ucu kenarında; yapılan denemeler [sonuclar.md](sonuclar.md)'de. Orta ve ince mesh'ler 0,108.
+- **Firar kenarı:** Sivri firar kenarı mesh hatası verdiği için 2 mm küt yapıldı. Bu yüzeye sınır tabakası uygulanmadı, orada y⁺ ≈ 6.
+- **Firar kenarı köşesindeki hücreler:** Birkaç hücrede hız fiziksel olmayan değerlere çıkıyor (en yüksek 629 m/s). İlk 500 iterasyonda bu değer ~1000 m/s idi. Sonuçlar node-based gradyan ile 150 iterasyon devam ettirilerek alındı; ilk hali `cfd/eski/` klasöründe.
+- **Sürükleme farkı:** SST geçiş modellemediği için (tamamen türbülanslı sınır tabakası) CD, XFLR5'ten yüksek çıktı. XFLR5'te laminer→türbülans geçişi üst yüzeyde x/c = 0,096, alt yüzeyde 0,878'de.
+- **Yapısal eleman sınırı:** Student lisansı basınç yüzey elemanlarını da saydığı için ince yapısal mesh 10,5 mm'de bırakıldı. 8 mm'lik mesh (96.896 eleman) "version size limits" hatası verdi.
+- **Kök gerilmesi:** Kökteki en yüksek gerilme, ankastre köşedeki tekillikten (singularity) dolayı mesh'e bağlı.
+
+## Klasörler
+
+| Klasör | İçerik |
+|---|---|
+| `geometri/` | Profil noktaları (tamsayı µm; Türkçe ondalık ayırıcı sorunu yüzünden), DesignModeler geometrisi |
+| `mesh_fm/` | Fluent Meshing watertight scripti (`mesh_wt.py`), parametre dosyaları, deneme logları. Hangi dosyanın hangi mesh'e ait olduğu: [mesh_fm/OKU.md](mesh_fm/OKU.md) |
+| `cfd/` | Çözücü kurulumu (`solve.py`), son işlem (`post.py`, `post_tui.jou`), kuvvet geçmişleri (`*_report.out`), transcript'ler, görseller, kanat basıncı (`*_wing_p.csv`) |
+| `yapisal/` | SpaceClaim kabuk geometrisi (`sc_kanat.py`), Workbench journal'ı, Mechanical scripti, sonuç metinleri, görseller |
+| `xflr5/` | XFLR5 projesi, 2B ve 3B polarlar, görseller |
+| `otomasyon/` | Çalıştırmaları sıraya koyan bash scriptleri ve zaman logu |
+
+## Çalıştırma
+
+Ansys Student 2026 R1, Windows, Git Bash. Lisans aynı anda tek oturuma izin verdiği için adımlar sırayla çalışır:
+
+```bash
+cd mesh_fm && ./run_exp2.sh orta        # p_orta.py ile mesh → orta.msh.h5
+cd ../cfd  && ./run_cfd.sh orta 500     # çözüm + görseller + orta_wing_p.csv
+python ozet.py orta                     # özet tablo
+cd ../yapisal && ./run_yap.sh           # SpaceClaim → Workbench → Mechanical
+```
+
+Scriptlerdeki dosya yolları `D:\Odev\Kanat` klasörüne göre yazıldı.

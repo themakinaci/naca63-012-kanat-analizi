@@ -1,0 +1,7 @@
+e6_tr.txt:    log("FAILED")
+e6_tr.txt:Illegitimate input at /print_worst_quality_cell; cell_zone_list
+          Overall Summary     none                    726      0.051104365     688387
+          Overall Summary     none                     36       0.10837948     688387
+Minimum Orthogonal Quality =  1.08365e-01 cell 98902 on zone 1316 (ID: 69754 on partition: 0) at location ( 9.52386e-01, -3.38198e-03,  2.99882e+00)
+
+iso-yuzey yok (OQ>=0.1 olabilir)

@@ -1,0 +1,18 @@
+govde sayisi 1
+govde SYS\kanat_kabuk kalinlik 0.002 [m] malzeme Aluminum Alloy
+kok kenar 3 yuz 4 toplam alan 6.17902079554
+imported load group 1
+moment toplama noktasi OrientationSystem
+== mesh kaba h = 0.02 dugum 15690 eleman 15643
+   durum Done
+   toplam deformasyon max [m] 0.00023567856177197544 [m]
+   esdeger gerilme max [Pa] 811833.59114164126 [Pa]
+   tepki kuvveti X Y Z [N] 2.3375862810416415 [N] -37.748566582773087 [N] -0.53406912698630293 [N] toplam 37.824645649467314 [N]
+   tepki momenti X Y Z [N m] 51.198208185163544 [N m] 3.1704060822251412 [N m] -9.31176592926063 [N m] toplam 52.134604446748192 [N m]
+== mesh orta h = 0.012 dugum 43377 eleman 43297
+   durum Done
+   toplam deformasyon max [m] 0.00023407220965204653 [m]
+   esdeger gerilme max [Pa] 855857.57463815634 [Pa]
+   tepki kuvveti X Y Z [N] 2.1693814274120866 [N] -37.506663705357866 [N] -0.531986909128781 [N] toplam 37.57311602936192 [N]
+   tepki momenti X Y Z [N m] 50.857387680420338 [N m] 2.8775387852906622 [N m] -9.2992147946298083 [N m] toplam 51.780590059732653 [N m]
+== mesh ince h = 0.008 dugum 97014 eleman 96896

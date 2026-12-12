@@ -1,0 +1,469 @@
+Transcript Start Time:  10:33:23, 12 Dec 2026 T�rkiye Standart Saati 
+Current Directory: "D:\Odev\Kanat\mesh_fm"
+
+Build Time: Feb  2 2026 16:22:05 EST  Build Id: 10262 
+Executable Path: C:/PROGRA~1/ANSYSI~1/v261/fluent/ntbin/win64/fluent.exe
+
+------------------------------------------------------------------------------------------
+ID    Hostname         Core  O.S.         PID    CPU Model Name                          
+------------------------------------------------------------------------------------------
+n3    <bilgisayar>  4/12  Windows-x64  2120   12th Gen Intel(R) Core(TM) i5-12400F    
+n2    <bilgisayar>  3/12  Windows-x64  9864   12th Gen Intel(R) Core(TM) i5-12400F    
+n1    <bilgisayar>  2/12  Windows-x64  25640  12th Gen Intel(R) Core(TM) i5-12400F    
+n0*   <bilgisayar>  1/12  Windows-x64  27232  12th Gen Intel(R) Core(TM) i5-12400F    
+host  <bilgisayar>        Windows-x64  2624   12th Gen Intel(R) Core(TM) i5-12400F    
+
+MPI Option Selected: intel
+Selected system interconnect: default
+------------------------------------------------------------------------------------------
+
+Cortex Process ID: 12500 
+License Server Path: () 
+
+> /file/read-journal p_orta.py mesh_wt.py
+Journal file names [()] 
+>>> NAME = "orta"
+>>> WING_SIZE = 0.04
+>>> MIN_SIZE = 0.002
+>>> MAX_SIZE = 1.0
+>>> GROWTH = 1.2
+>>> CURV_ANGLE = 18
+>>> N_LAYERS = 15
+>>> FIRST_H = 4.3e-5
+>>> BL_RATE = 1.2
+>>> HEX_MAX = 0.5
+>>> IMPROVE_LIMIT = 0.15
+>>> import traceback, json, os
+>>> LOG = open(NAME + "_wt_log.txt", "w")
+>>> def log(*a):
+    LOG.write(" ".join(str(x) for x in a) + "\n"); LOG.flush()
+>>> def step(title, fn):
+    log("==> " + title)
+    try:
+        r = fn()
+        log("    OK", r)
+        return True
+    except Exception:
+        log(traceback.format_exc())
+        raise
+>>> T = workflow.TaskObject
+>>> try:
+    step("init", lambda: workflow.InitializeWorkflow(WorkflowType="Watertight Geometry"))
+
+    def imp():
+        T["Import Geometry"].Arguments.set_state({
+            "FileName": os.path.abspath("kanat.agdb"),
+            "LengthUnit": "m",
+        })
+        return T["Import Geometry"].Execute()
+    step("import", imp)
+
+    def sizing():
+        T["Add Local Sizing"].Arguments.set_state({
+            "AddChild": "yes",
+            "BOIControlName": "wing_face",
+            "BOIExecution": "Face Size",
+            "BOIFaceLabelList": ["wing"],
+            "BOIGrowthRate": GROWTH,
+            "BOISize": WING_SIZE,
+        })
+        return T["Add Local Sizing"].AddChildAndUpdate()
+    step("local sizing", sizing)
+
+    def surf():
+        T["Generate the Surface Mesh"].Arguments.set_state({
+            "CFDSurfaceMeshControls": {
+                "MinSize": MIN_SIZE,
+                "MaxSize": MAX_SIZE,
+                "GrowthRate": GROWTH,
+                "CurvatureNormalAngle": CURV_ANGLE,
+                "SizeFunctions": "Curvature & Proximity",
+                "CellsPerGap": 1,
+                "ScopeProximityTo": "edges",
+            },
+        })
+        return T["Generate the Surface Mesh"].Execute()
+    step("surface mesh", surf)
+
+    def desc():
+        T["Describe Geometry"].Arguments.set_state({
+            "SetupType": "The geometry consists of only fluid regions with no voids",
+            "CappingRequired": "No",
+            "WallToInternal": "No",
+            "InvokeShareTopology": "No",
+            "Multizone": "No",
+        })
+        T["Describe Geometry"].UpdateChildTasks(SetupTypeChanged=False)
+        return T["Describe Geometry"].Execute()
+    step("describe geometry", desc)
+
+    def bnd():
+        T["Update Boundaries"].Arguments.set_state({
+            "BoundaryLabelList": ["inlet", "outlet", "symmetry", "wing"],
+            "BoundaryLabelTypeList": ["velocity-inlet", "pressure-outlet", "symmetry", "wall"],
+        })
+        return T["Update Boundaries"].Execute()
+    step("update boundaries", bnd)
+
+    step("update regions", lambda: T["Update Regions"].Execute())
+
+    def bl():
+        T["Add Boundary Layers"].Arguments.set_state({
+            "BLControlName": "wing_bl",
+            "OffsetMethodType": "uniform",
+            "NumberOfLayers": N_LAYERS,
+            "FirstHeight": FIRST_H,
+            "Rate": BL_RATE,
+            "FaceScope": {"GrowOn": "selected-labels"},
+            "BlLabelList": ["wing"],
+        })
+        return T["Add Boundary Layers"].AddChildAndUpdate(DeferUpdate=False)
+    step("boundary layers", bl)
+
+    def vol():
+        T["Generate the Volume Mesh"].Arguments.set_state({
+            "VolumeFill": "poly-hexcore",
+            "VolumeFillControls": {"HexMaxCellLength": HEX_MAX},
+            "VolumeMeshPreferences": {"QualityMethod": "Orthogonal", "QualityWarningLimit": 0.1},
+        })
+        return T["Generate the Volume Mesh"].Execute()
+    step("volume mesh", vol)
+
+    def improve():
+        T["Generate the Volume Mesh"].InsertNextTask(CommandName="ImproveVolumeMesh")
+        T["Improve Volume Mesh"].Arguments.set_state({
+            "QualityMethod": "Orthogonal",
+            "CellQualityLimit": IMPROVE_LIMIT,
+        })
+        return T["Improve Volume Mesh"].Execute()
+    step("improve volume mesh", improve)
+    log("ALL DONE")
+except Exception:
+    log("FAILED")
+True
+
+Importing one geom object per program-controlled and one zone per body ...
+    C:\\Program Files\\ANSYS Inc\\v261\\commonfiles\\CPython\\3_10\\winx64\\Release\\python\\..\\Ansys\\TGrid\\CADReaders.py started by <kullanici> on <bilgisayar> winx64 on Sat Dec 12 10:33:26 2026
+    using Python 3.10.19 (remotes/origin/54ee32c922d15cece27c63aab31ba27b8fb8da4e-dirty:54ee32c9, Dec  2 2) [MSC v.1942 64 bit (AMD64)]
+    
+    using Ansys.Meshing.FieldMesher build Feb  3 2026 15:07:12
+    
+    running ANSYS TGrid CADToTGridConverter ...
+    setting up parameters ...
+    setting up parameters done.
+    running conversion ...
+    converting 1 file(s) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500/out1797060805.63962312500.tgf'
+    converting file 'kanat.agdb' (1 of 1) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500'
+    importing data ...
+    importing meshing model from PartMgr from file 'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb' ...
+    setting enclosure and symmetry processing to False
+    setting transfer named selections to True
+    setting named selection prefixes to ''
+    setting mixed import resolution type to 'SolidAndSurface'
+    setting target application to 'FluentMeshing'
+    attaching to assembly ...
+    attaching to assembly done in 7.849 [s]
+    processing assembly 'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb' with ID 1
+    length unit = [m]
+    processing part 'Solid' with ID 3
+    processing named selection 'outlet'
+    processing named selection 'inlet'
+    processing named selection 'symmetry'
+    processing named selection 'wing'
+    processing data ...
+    removing named collections of entities ...
+    removing named collections of entities stopped, no named collections selected.
+    analyzing feature edges ...
+    detecting feature edges, feature angle = 40 [deg] ...
+        Data information
+            Meshing model
+                Attributes:
+                    'LengthUnit': '[m]'
+                Entity summary:
+                    Collection: 4
+                    Component : 2
+                    Body      : 1
+                    Shell     : 1
+                    Face      : 9
+                    Loop      : 10
+                    Edge      : 18
+                    Vertex    : 12
+                    Surface   : 9
+                    Curve     : 18
+                Tessellation summary:
+                    Face facets  : 120
+                    Edge segments: 60
+                Bounding box:
+                    (-10, -10, 0) x (21, 10, 13)
+                Assembly component hierarchy:
+                    'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb'
+                      'Solid'
+                NamedCollections:
+                    'outlet'
+                    'inlet'
+                    'symmetry'
+                    'wing'
+    
+    
+    exporting FLTG data to file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500\\out1797060805.63962312500.tgf' ...
+    writing face-based mesh file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500\\out1797060805.63962312500.tgf' ...
+    ======== Exported Data ========
+    Entity summary:
+        Object       : 1
+        Object region: 5
+        Zone         : 10
+    
+    running conversion done.
+    running ANSYS TGrid CADToTGridConverter done.
+    ran ANSYS TGrid CADToTGridConverter in 7.908 [s]
+
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500/out1797060805.63962312500.tgf"...
+
+nodes: 116
+edges: 60
+faces: 120
+cells: 0
+analyzing boundary connectivity...done.
+
+
+---------------- Import of kanat, consisting of one single part/object , complete. 
+ 
+
+---------------- Import complete in  0.17 minutes.
+True
+
+---------------- A local size of 0.04 was added to wing_face
+True
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\TaskObject3.msh.h5" ...
+writing 1 node zones
+writing 6 edge zones 
+writing 4 face zones 
+writing node curvature data
+done.
+---------------- The Global Min size was adjusted to 0.002 
+    processing size functions/scoped sizing to create Size Field...
+
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\kanat.sf"...
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\kanat.sf"...
+Done.
+
+
+---------------- The Global Max size was adjusted to 1 
+
+Importing one mesh object per program-controlled and one zone per body ...
+    C:\\Program Files\\ANSYS Inc\\v261\\commonfiles\\CPython\\3_10\\winx64\\Release\\python\\..\\Ansys\\TGrid\\CADReaders.py started by <kullanici> on <bilgisayar> winx64 on Sat Dec 12 10:33:38 2026
+    using Python 3.10.19 (remotes/origin/54ee32c922d15cece27c63aab31ba27b8fb8da4e-dirty:54ee32c9, Dec  2 2) [MSC v.1942 64 bit (AMD64)]
+    
+    using Ansys.Meshing.FieldMesher build Feb  3 2026 15:07:12
+    
+    running ANSYS TGrid CADToTGridConverter ...
+    setting up parameters ...
+    setting up parameters done.
+    running conversion ...
+    converting 1 file(s) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500/out1797060818.35442912500.tgf'
+    converting file 'kanat.agdb.pmdb' (1 of 1) from Workbench to FLTG using output path 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500'
+    importing data ...
+    importing meshing model from PartMgr from file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500\\\\kanat.agdb.pmdb' ...
+    setting enclosure and symmetry processing to False
+    setting transfer named selections to True
+    setting named selection prefixes to ''
+    setting mixed import resolution type to 'SolidAndSurface'
+    setting target application to 'FluentMeshing'
+    initializing part manager from file ...
+    processing assembly 'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb' with ID 1
+    length unit = [m]
+    processing part 'Solid' with ID 3
+    processing named selection 'outlet'
+    processing named selection 'inlet'
+    processing named selection 'symmetry'
+    processing named selection 'wing'
+    processing data ...
+    loading size function background grid from file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500\\\\kanat.sf' ...
+    reading size function background grid file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500\\\\kanat.sf' ...
+     Read 117101 vertices
+    initializing size function background grid done in 0.067 [s]
+    tessellating 9 faces done in 28.319 [s]
+    removing named collections of entities ...
+    removing named collections of entities stopped, no named collections selected.
+    analyzing feature edges ...
+    detecting feature edges, feature angle = 40 [deg], secondary feature angle = 5 [deg] ...
+        Data information
+            Meshing model
+                Attributes:
+                    'LengthUnit': '[m]'
+                Entity summary:
+                    Collection: 4
+                    Component : 2
+                    Body      : 1
+                    Shell     : 1
+                    Face      : 9
+                    Loop      : 10
+                    Edge      : 18
+                    Vertex    : 12
+                    Surface   : 9
+                    Curve     : 18
+                Tessellation summary:
+                    Face facets  : 88202
+                    Edge segments: 3358
+                Bounding box:
+                    (-10, -10, 0) x (21, 10, 13)
+                Assembly component hierarchy:
+                    'D:\\Odev\\Kanat\\mesh_fm\\kanat.agdb'
+                      'Solid'
+                NamedCollections:
+                    'outlet'
+                    'inlet'
+                    'symmetry'
+                    'wing'
+    
+    
+    exporting FLTG data to file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500\\out1797060818.35442912500.tgf' ...
+    writing face-based mesh file 'D:\\Odev\\Kanat\\mesh_fm\\FM_<bilgisayar>_12500\\out1797060818.35442912500.tgf' ...
+    ======== Exported Data ========
+    Entity summary:
+        Object       : 1
+        Object region: 5
+        Zone         : 10
+    
+    running conversion done.
+    running ANSYS TGrid CADToTGridConverter done.
+    ran ANSYS TGrid CADToTGridConverter in 28.587 [s]
+
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500/out1797060818.35442912500.tgf"...
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500/out1797060818.35442912500.tgf"...
+nodes: 47455
+edges: 3358
+faces: 88202
+cells: 0
+appending mesh...
+done.
+
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\\kanat.sf"...
+Reading "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\\kanat.sf"...
+ Read 117101 vertices
+0 faces marked.
+
+    computing regions...done
+Deleting import_curvature_0
+Deleting import_proximity_0
+    processing size functions/scoped sizing to create Size Field...
+
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\kanat.sf"...
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\kanat.sf"...
+Done.
+
+
+remeshing...
+
+
+------------------------- --------------------- -------------------- ---------------- ----------
+                     name skewed-cells (> 0.80)    averaged-skewness maximum-skewness face count
+------------------------- --------------------- -------------------- ---------------- ----------
+
+                    solid                     0          0.043774896       0.61377805      88010
+------------------------- --------------------- -------------------- ---------------- ----------
+                     name skewed-cells (> 0.80)    averaged-skewness maximum-skewness face count
+------------------------- --------------------- -------------------- ---------------- ----------
+
+                    solid                     0          0.043774896       0.61377805      88010
+
+---------------- After Surface mesh, the model consists of 1 fluid/solid regions and 0 voids.
+
+---------------- Surface Meshing of kanat complete in  0.58 minutes, with a maximum skewness of  0.61. 
+
+True
+
+---------------- Velocity-inlet zone type was automatically assigned to zones containing the string '*inlet*'.
+
+---------------- Pressure-outlet zone type was automatically assigned to zones containing the string '*outlet*'.
+
+---------------- Symmetry zone type was automatically assigned to zones containing the string '*symmetry*'.
+
+---------------- Describe Geometry task complete in  0.00 minutes.
+True
+
+---------------- Boundary Conditions Updated
+True
+
+---------------- Regions Updated
+True
+
+Created Scoped Prism: wing_bl
+
+---------------- Inflation control added to solid
+True
+Writing "D:\Odev\Kanat\mesh_fm\FM_<bilgisayar>_12500\TaskObject11.msh.h5" ...
+writing 3 node zones
+writing 12 edge zones 
+writing 8 face zones 
+writing node curvature data
+done.
+    updating regions...
+    done.
+checking object "solid"...
+    skipping validating regions of mesh object "solid"...done.
+auto meshing object solid...
+
+processing scoped prisms...
+    starting orientation...
+done.
+    setting prism growth...done.
+done.
+Identifying Topology...
+
+The octree hexcore cells will be refined using local surface mesh sizes and body of influence (boi) size controls, if there are any defined.
+Generating Prisms...
+
+Generating initial mesh...
+
+Refining mesh...
+
+Create polyhedra ...
+
+delete virtual and dead zones.
+
+Merging zones...
+
+Cleaning up dead entities...
+
+
+Merging Domains...
+done.
+
+                     name       id  cells (quality < 0.1)  minimum quality cell count
+------------------------- -------- ---------------------- ---------------- ----------
+                    solid     1059                   1958      0.013534242    1140523
+
+                     name       id  cells (quality < 0.1)  minimum quality cell count
+------------------------- -------- ---------------------- ---------------- ----------
+          Overall Summary     none                   1958      0.013534242    1140523
+
+Total Number of Cell Zones : 1
+
+[Quality Measure : Orthogonal Quality]
+
+---------------- Volume mesh creation completed in :  0.90 minutes
+
+---------------- 1140523 cells were created in :  0.92 minutes
+
+---------------- Poor quality cells are being displayed.
+
+---- Warning--- The mesh has a minimum Orthogonal Quality of: 0.014.
+
+---- Warning--- Insert the Improve Volume Mesh task to obtain a better quality.
+
+---------------- The volume meshing of solid is complete.
+
+True
+  This is a student license, and can only be used 
+  with meshes containing less than 1048576 cells or 1048576
+  unmeshed faces. 
+  Please exit this session and start another session to continue.  This is a student license, and can only be used 
+  with meshes containing less than 1048576 cells or 1048576
+  unmeshed faces. 
+  Please exit this session and start another session to continue.  This is a student license, and can only be used 
+  with meshes containing less than 1048576 cells or 1048576
+  unmeshed faces. 
+  Please exit this session and start another session to continue.  This is a student license, and can only be used 
+  with meshes containing less than 1048576 cells or 1048576
+  unmeshed faces. 

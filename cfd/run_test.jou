@@ -1,0 +1,31 @@
+/file/start-transcript test_tr.txt
+/file/read-journal p_test.py solve.py
+
+/file/read-journal post.py
+
+/report/forces/wall-forces yes 0 1 0 no
+/report/forces/wall-forces yes 0.9962 0.0872 0 no
+/report/forces/wall-forces yes -0.0872 0.9962 0 no
+/report/forces/wall-moments yes 0 0 0 1 0 0 no
+/report/surface-integrals/area-weighted-avg wing te tip () y-plus no
+/report/surface-integrals/facet-max wing te tip () y-plus no
+/report/surface-integrals/area wing te tip () no
+/display/set/picture/driver png
+/display/set/picture/x-resolution 1600
+/display/set/picture/y-resolution 1000
+/display/objects/display p_kanat
+/display/views/restore-view isometric
+/display/views/auto-scale
+/display/save-picture test_p_kanat.png
+/display/objects/display yplus
+/display/save-picture test_yplus.png
+/display/objects/display v_orta
+/display/views/restore-view front
+/display/views/camera/target 0.6 0 1.5
+/display/views/camera/position 0.6 0 30
+/display/views/camera/field 3.5 2.2
+/display/save-picture test_v_orta.png
+/display/objects/display p_orta
+/display/save-picture test_p_orta.png
+/file/stop-transcript
+/exit yes

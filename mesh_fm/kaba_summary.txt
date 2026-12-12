@@ -1,0 +1,4 @@
+kaba_tr.txt:    log("FAILED")
+kaba_tr.txt:Illegitimate input at /print_worst_quality_cell; cell_zone_list
+          Overall Summary     none                   1204      0.043355769     459705
+MESH YAZILAMADI

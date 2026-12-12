@@ -1,0 +1,19 @@
+==> init
+    OK True
+==> import
+    OK True
+==> local sizing
+    OK True
+==> surface mesh
+    OK True
+==> describe geometry
+    OK True
+==> update boundaries
+    OK True
+==> update regions
+    OK True
+==> boundary layers
+    OK True
+==> volume mesh
+    OK True
+==> improve volume mesh

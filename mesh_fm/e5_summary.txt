@@ -1,0 +1,7 @@
+e5_tr.txt:    log("FAILED")
+e5_tr.txt:Illegitimate input at /print_worst_quality_cell; cell_zone_list
+          Overall Summary     none                   2245      0.048918321     528309
+          Overall Summary     none                   2080      0.063012466     528309
+Minimum Orthogonal Quality =  6.30103e-02 cell 90551 on zone 1222 (ID: 120251 on partition: 0) at location ( 3.89535e-01,  5.99136e-02,  2.99697e+00)
+
+kotu bolge nokta: 2397  TE(x>0.98): 0  uc(z>2.95): 2397  kok(z<0.05): 0  diger: 0

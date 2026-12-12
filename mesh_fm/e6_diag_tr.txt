@@ -1,0 +1,101 @@
+Transcript Start Time:  12:44:55, 12 Dec 2026 T�rkiye Standart Saati 
+Current Directory: "D:\Odev\Kanat\mesh_fm"
+
+Build Time: Feb  2 2026 16:22:05 EST  Build Id: 10262 
+Executable Path: C:/PROGRA~1/ANSYSI~1/v261/fluent/ntbin/win64/fluent.exe
+
+------------------------------------------------------------------------------------------
+ID    Hostname         Core  O.S.         PID    CPU Model Name                          
+------------------------------------------------------------------------------------------
+n3    <bilgisayar>  4/12  Windows-x64  31556  12th Gen Intel(R) Core(TM) i5-12400F    
+n2    <bilgisayar>  3/12  Windows-x64  16468  12th Gen Intel(R) Core(TM) i5-12400F    
+n1    <bilgisayar>  2/12  Windows-x64  18616  12th Gen Intel(R) Core(TM) i5-12400F    
+n0*   <bilgisayar>  1/12  Windows-x64  34216  12th Gen Intel(R) Core(TM) i5-12400F    
+host  <bilgisayar>        Windows-x64  26884  12th Gen Intel(R) Core(TM) i5-12400F    
+
+MPI Option Selected: intel
+Selected system interconnect: default
+------------------------------------------------------------------------------------------
+
+Cortex Process ID: 32356 
+License Server Path: () 
+
+> /file/read-case e6.msh.h5
+Fast-loading "C:\PROGRA~1\ANSYSI~1\v261\fluent\fluent26.1.0\\addons\afd\lib\hdfio.bin"
+Done.
+
+Reading from <bilgisayar>:"D:\Odev\Kanat\mesh_fm\e6.msh.h5" in NODE0 mode ...
+  Reading mesh ...
+      688387 cells,     1 cell zone  ...
+         688387 mixed cells,  zone id: 1316
+     3086010 faces,     7 face zones ...
+           5415 polygonal wall faces,  zone id: 1198
+          20927 polygonal wall faces,  zone id: 35
+           1422 polygonal wall faces,  zone id: 1197
+           2916 polygonal symmetry faces,  zone id: 34
+           2157 polygonal velocity-inlet faces,  zone id: 33
+            342 polygonal pressure-outlet faces,  zone id: 32
+        3052831 mixed interior faces,  zone id: 1318
+     1813273 nodes,     6 node zones ...
+
+Building...
+     mesh
+	distributing mesh
+		parts....,
+		faces....,
+		nodes....,
+		cells....,
+        bandwidth reduction using Reverse Cuthill-McKee: 183066/6888 = 26.5775
+  Reading boundary layer flags ...
+  Done.
+
+     materials,
+     interface,
+     domains,
+     zones,
+	Skipping thread 38 of domain 1 (not referenced by grid).
+	Skipping thread 40 of domain 1 (not referenced by grid).
+	Skipping thread 41 of domain 1 (not referenced by grid).
+	Skipping thread 43 of domain 1 (not referenced by grid).
+	Skipping thread 45 of domain 1 (not referenced by grid).
+	Skipping thread 46 of domain 1 (not referenced by grid).
+	tip
+	wing
+	te
+	symmetry
+	inlet
+	outlet
+	interior--solid
+	solid
+     parallel,
+Done.
+
+Preparing mesh for display...
+Done.
+
+> /mesh/quality
+
+Mesh Quality:
+
+Minimum Orthogonal Quality =  1.08365e-01 cell 98902 on zone 1316 (ID: 69754 on partition: 0) at location ( 9.52386e-01, -3.38198e-03,  2.99882e+00)
+
+
+Maximum Aspect Ratio =  1.79419e+03 cell 806 on zone 1316 (ID: 263356 on partition: 1) at location ( 2.48088e-01,  5.68723e-02,  2.02918e+00)
+
+> /solve/initialize/initialize-flow
+
+> /surface/iso-surface orthogonal-quality oq01 Available surfaces: (outlet inlet symmetry te wing tip)
+() () 0.1 ()
+
+> /file/export/ascii e6_oq.txt oq01 () yes orthogonal-quality ()
+ no
+
+Writing "e6_oq.txt"...
+
+Writing information to ascii file ...
+Done.
+
+
+> /file/stop-transcript
+Transcript Stop Time:  12:45:09, 12 Dec 2026 T�rkiye Standart Saati 
+Total Transcript Time: 0 Minute 13 Second.

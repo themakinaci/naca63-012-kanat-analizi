@@ -1,0 +1,1 @@
+OK ['p_kanat', 'v_orta', 'p_orta', 'yplus']

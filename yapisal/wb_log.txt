@@ -1,0 +1,7 @@
+static structural SYS
+Aluminum Alloy eklendi
+geometri baglandi
+external data kolonlari ayarlandi
+external data -> static structural setup baglandi
+mechanical acildi
+mechanical scripti bitti

@@ -1,0 +1,7 @@
+ince_tr.txt:    log("FAILED")
+ince_tr.txt:Illegitimate input at /print_worst_quality_cell; cell_zone_list
+          Overall Summary     none                    488      0.061005318     801005
+          Overall Summary     none                     23       0.10773992     801005
+Minimum Orthogonal Quality =  1.07866e-01 cell 131680 on zone 1247 (ID: 414073 on partition: 1) at location ( 3.96232e-02,  2.51537e-02,  3.00003e+00)
+
+iso-yuzey yok (OQ>=0.1 olabilir)

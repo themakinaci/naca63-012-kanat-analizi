@@ -1,0 +1,7 @@
+nokta 51 (1.0, 0.001) (1.0, -0.001)
+TE Point: (1, 0,001, 0) Point: (1, -0,001, 0)
+kati hacim 0.229667138993 yuz 5
+kok yuzu 1
+kabuk yuz 4 alan 6.17955330286 kapali mi False
+design body kanat_kabuk 1
+KAYDEDILDI

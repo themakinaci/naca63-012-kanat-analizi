@@ -1,0 +1,56 @@
+# encoding: utf-8
+# Workbench journal: External Data (Fluent basinci) -> Static Structural (2 mm Al kabuk)
+# Calistirma: RunWB2.exe -B -R D:\Odev\Kanat\yapisal\wb_yapisal.wbjn
+SetScriptVersion(Version="26.1")
+OUT = r"D:\Odev\Kanat\yapisal"
+CSV = r"D:\Odev\Kanat\cfd\ince_wing_p.csv"
+log = open(OUT + r"\wb_log.txt", "w")
+def L(*a):
+    log.write(" ".join([str(x) for x in a]) + "\n"); log.flush()
+try:
+    Reset()
+    ss = GetTemplate(TemplateName="Static Structural", Solver="ANSYS").CreateSystem()
+    L("static structural", ss.Name)
+    eng = ss.GetContainer(ComponentName="Engineering Data")
+    try:
+        eng.ImportMaterial(Name="Aluminum Alloy", Source="General_Materials.xml")
+        L("Aluminum Alloy eklendi")
+    except Exception as e:
+        L("malzeme hatasi", e)
+    geom = ss.GetContainer(ComponentName="Geometry")
+    geom.SetFile(FilePath=OUT + r"\kanat_kabuk.scdocx")
+    L("geometri baglandi")
+
+    ext = GetTemplate(TemplateName="External Data").CreateSystem(Position="Left", RelativeTo=ss)
+    setup = ext.GetContainer(ComponentName="Setup")
+    fdata = setup.AddDataFile(FilePath=CSV)
+    prop = fdata.GetDataProperty()
+    fdata.SetStartImportAtLine(FileDataProperty=prop, LineNumber=2)
+    fdata.SetDelimiterType(FileDataProperty=prop, Delimiter="Comma", DelimiterString=",")
+    prop.SetLengthUnit(Unit="m")
+    types = ["Node ID", "X Coordinate", "Y Coordinate", "Z Coordinate", "Pressure"]
+    names = ["ExternalLoadColumnData"] + ["ExternalLoadColumnData %d" % i for i in range(1, 5)]
+    for n, t in zip(names, types):
+        col = prop.GetColumnData(Name=n)
+        prop.SetColumnDataType(ColumnData=col, DataType=t)
+        if t == "Pressure":
+            col.Unit = "Pa"
+    L("external data kolonlari ayarlandi")
+    ext.GetComponent(Name="Setup").Update(AllDependencies=True)
+    ext.GetComponent(Name="Setup").TransferData(TargetComponent=ss.GetComponent(Name="Setup"))
+    L("external data -> static structural setup baglandi")
+    Save(FilePath=OUT + r"\kanat_yapisal.wbpj", Overwrite=True)
+
+    ss.GetComponent(Name="Model").Refresh()
+    model = ss.GetContainer(ComponentName="Model")
+    model.Edit(Interactive=False)
+    L("mechanical acildi")
+    model.SendCommand(Language="Python", Command=open(OUT + r"\mech.py").read())
+    L("mechanical scripti bitti")
+    model.Exit()
+    Save(Overwrite=True)
+    L("WB DONE")
+except Exception as e:
+    import traceback
+    L("HATA", e); L(traceback.format_exc())
+log.close()
