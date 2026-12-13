@@ -1,0 +1,18 @@
+/display/set/picture/driver png
+/display/objects/display m_z
+/display/views/restore-view front
+/display/views/camera/up-vector 0 1 0
+/display/views/camera/target 1.2 0 1.5
+/display/views/camera/position 1.2 0 30
+/display/views/camera/field 2.8 1.75
+/display/save-picture mesh_CASE_iz.png
+/display/views/camera/target 0.006 0 1.5
+/display/views/camera/position 0.006 0 30
+/display/views/camera/field 0.048 0.03
+/display/save-picture mesh_CASE_hucum.png
+/display/objects/display m_x
+/display/views/camera/up-vector 0 1 0
+/display/views/camera/target 0.3 0 2.95
+/display/views/camera/position 30 0 2.95
+/display/views/camera/field 0.48 0.3
+/display/save-picture mesh_CASE_uc.png

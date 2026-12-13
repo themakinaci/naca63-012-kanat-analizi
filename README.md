@@ -55,6 +55,24 @@ Tüm tablolar, kuvvetlerin basınç/viskoz ayrımı ve açıklamalar: [sonuclar.
 |---|---|
 | ![deformasyon](yapisal/ince_deformasyon.png) | ![gerilme](yapisal/ince_gerilme.png) |
 
+## Mesh
+
+Mesh'ler Fluent Meshing watertight iş akışıyla poly-hexcore olarak üretildi:
+- Kanat çevresi polyhedral, uzak alan hexcore.
+- Kanat yüzeyinde 20 sınır tabakası: ilk hücre 4,3×10⁻⁵ m, büyüme 1,25.
+- Uç yüzünde 4 mm boyutlandırma.
+
+Satırlar kaba, orta ve ince mesh. Sütunlar:
+- z = 1,5 m kesitinde kanat çevresi ve iz bölgesine geçiş;
+- hücum kenarında sınır tabakası katmanları;
+- x = 0,3 m kesitinde kanat ucu.
+
+| | Kanat çevresi ve iz | Hücum kenarı | Kanat ucu |
+|---|---|---|---|
+| Kaba | ![](cfd/mesh_kaba_iz.png) | ![](cfd/mesh_kaba_hucum.png) | ![](cfd/mesh_kaba_uc.png) |
+| Orta | ![](cfd/mesh_orta_iz.png) | ![](cfd/mesh_orta_hucum.png) | ![](cfd/mesh_orta_uc.png) |
+| İnce | ![](cfd/mesh_ince_iz.png) | ![](cfd/mesh_ince_hucum.png) | ![](cfd/mesh_ince_uc.png) |
+
 ## Sınırlamalar
 
 - **Kaba mesh kalitesi:** Minimum orthogonal quality 0,097, hedef olan 0,10'un biraz altında. Bozuk hücreler kanat ucu kenarında; yapılan denemeler [sonuclar.md](sonuclar.md)'de. Orta ve ince mesh'ler 0,108.
@@ -72,7 +90,7 @@ Tüm tablolar, kuvvetlerin basınç/viskoz ayrımı ve açıklamalar: [sonuclar.
 |---|---|
 | `geometri/` | Profil noktaları (tamsayı µm; Türkçe ondalık ayırıcı sorunu yüzünden), DesignModeler geometrisi |
 | `mesh_fm/` | Fluent Meshing watertight scripti (`mesh_wt.py`), parametre dosyaları, deneme logları. Hangi dosyanın hangi mesh'e ait olduğu: [mesh_fm/OKU.md](mesh_fm/OKU.md) |
-| `cfd/` | Çözücü kurulumu (`solve.py`), son işlem (`post.py`, `post_tui.jou`), kuvvet geçmişleri (`*_report.out`), transcript'ler, görseller, kanat basıncı (`*_wing_p.csv`) |
+| `cfd/` | Çözücü kurulumu (`solve.py`), son işlem (`post.py`, `post_tui.jou`), mesh görüntüleri (`run_mesh_gorsel.sh`, `mesh_gorsel.py`, `mesh_gorsel_tui.jou`), kuvvet geçmişleri (`*_report.out`), transcript'ler, görseller, kanat basıncı (`*_wing_p.csv`) |
 | `yapisal/` | SpaceClaim kabuk geometrisi (`sc_kanat.py`), Workbench journal'ı, Mechanical scripti, sonuç metinleri, görseller |
 | `xflr5/` | XFLR5 projesi, 2B ve 3B polarlar, görseller |
 | `kontrol/` | Sonuçların el hesabıyla bağımsız kontrolü (`el_hesabi.py`) |
