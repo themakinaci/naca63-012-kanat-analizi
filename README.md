@@ -81,6 +81,13 @@ Satırlar kaba, orta ve ince mesh. Sütunlar:
 - **Sürükleme farkı:** SST geçiş modellemediği için (tamamen türbülanslı sınır tabakası) CD, XFLR5'ten yüksek çıktı. XFLR5'te laminer→türbülans geçişi üst yüzeyde x/c = 0,096, alt yüzeyde 0,878'de.
 - **Yapısal eleman sınırı:** Student lisansı basınç yüzey elemanlarını da saydığı için ince yapısal mesh 10,5 mm'de bırakıldı. 8 mm'lik mesh (96.896 eleman) "version size limits" hatası verdi.
 - **Orta mesh yakınsaması:** Son 100 iterasyonda CL %1,7 salınıyor (ince mesh'te %0,02). Bu yüzden tablodaki değerler son 100 iterasyonun ortalaması.
+- **k ve ω residual'ları:** Kaba ve orta mesh'te 10⁻¹–10⁻² düzeyinde kaldı:
+  - kaba: k 2,7×10⁻¹, ω 4,0×10⁻²;
+  - orta: k 2,4×10⁻¹, ω 2,9×10⁻²;
+  - ince: k 3,1×10⁻², ω 1,8×10⁻³.
+  
+  Kuvvetler buna rağmen yakınsadı; CL ve CD geçmişi düz çizgiye oturdu (`cfd/yakinsama_cl_cd.png`, `cfd/yakinsama_residual.png`). Bu residual'lar, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti.
+- **Maks. y⁺:** Kanat yüzeyinde maks. y⁺ kaba/orta/ince mesh'lerde 31,1 / 35,4 / 28,0. Bu değerler yerel: y⁺ konturunda 5'in üzerindeki değerler yalnız firar kenarı çizgisi boyunca görünüyor. Kanat yüzeyinin alan ortalaması 0,47–0,51.
 - **XFLR5 kök momenti:** XFLR5 tarafındaki ≈ 44,4 N·m, eğilme momenti grafiğinden göz kararı okundu; sayısal veri dışa aktarılmadı. Moment karşılaştırması bu yüzden yaklaşık.
 - **Kök gerilmesi:** Kökteki en yüksek gerilme, ankastre köşedeki tekillikten (singularity) dolayı mesh'e bağlı.
 
