@@ -1,6 +1,6 @@
 # Sonuclarin bagimsiz el hesabi kontrolleri.  Calistir: python kontrol/el_hesabi.py
-# Girdiler: profil dosyasi, Fluent ince mesh kanat basinci (cfd/ince_wing_p.csv),
-# Mechanical ince mesh tepkileri (yapisal/mech_sonuc_orta_ince.txt).
+# Girdiler: profil dosyasi, Fluent ince mesh kanat basinci (cfd/veri/ince_wing_p.csv),
+# Mechanical ince mesh tepkileri (yapisal/sonuc/mech_sonuc_orta_ince.txt).
 import csv, math, os
 import numpy as np
 
@@ -16,7 +16,7 @@ print("   q = %.2f Pa,  L = CL*q*S = %.2f N  (Fluent ince: 37,45 N)" % (q, CL_in
 
 print("2) Kanat yuzey basinci araligi (Fluent ince -> Mechanical'a aktarilan)")
 p = []
-with open(yol("cfd", "ince_wing_p.csv")) as f:
+with open(yol("cfd", "veri", "ince_wing_p.csv")) as f:
     r = csv.reader(f); next(r)
     for satir in r:
         try: p.append(float(satir[4]))

@@ -1,5 +1,5 @@
 # Fluent transcript'lerinden residual ve CL/CD yakinsama grafikleri.  Calistir: python kontrol/yakinsama.py
-# Kaynak: cfd/kaba_tr.txt, cfd/orta_tr.txt, ince = cfd/eski/ince_tr_ilk500.txt (1-500) + cfd/fix_tr.txt (501-650)
+# Kaynak: cfd/loglar/kaba_tr.txt, cfd/loglar/orta_tr.txt, ince = cfd/eski/ince_tr_ilk500.txt (1-500) + cfd/loglar/fix_tr.txt (501-650)
 import os, re
 import matplotlib
 matplotlib.use("Agg")
@@ -15,7 +15,10 @@ ADLAR = ["continuity", "x-velocity", "y-velocity", "z-velocity", "k", "omega", "
 def oku(*dosyalar):
     veri = {}
     for d in dosyalar:
-        for s in open(os.path.join(CFD, d), encoding="utf-8", errors="ignore"):
+        yol = os.path.join(CFD, "loglar", d)
+        if not os.path.exists(yol):
+            yol = os.path.join(CFD, d)
+        for s in open(yol, encoding="utf-8", errors="ignore"):
             m = SATIR.match(s)
             if m:
                 veri[int(m.group(1))] = [float(v) for v in m.group(2).split()]
@@ -51,7 +54,7 @@ axs[0].legend(frameon=False, ncol=3, loc="lower left", bbox_to_anchor=(0.0, 1.0)
 axs[1].set_xlabel("İterasyon")
 fig.suptitle("CL ve CD yakınsaması (etiketler: son 100 iterasyon ortalaması)", x=0.1, ha="left", fontsize=11, color=YAZI)
 fig.subplots_adjust(right=0.80, hspace=0.12, top=0.86)
-fig.savefig(os.path.join(CFD, "yakinsama_cl_cd.png"), dpi=160)
+fig.savefig(os.path.join(CFD, "gorseller", "yakinsama_cl_cd.png"), dpi=160)
 
 # 2) Residual'lar: mesh basina bir panel, ayni log ekseni
 RES = ["continuity", "x-velocity", "y-velocity", "z-velocity", "k", "omega"]
@@ -66,7 +69,7 @@ for ax, (m, (it, v)) in zip(axs, MESH.items()):
 axs[0].set_ylabel("Ölçeklenmiş residual")
 axs[2].legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.0, 1.0))
 fig.subplots_adjust(right=0.86, wspace=0.08, bottom=0.15)
-fig.savefig(os.path.join(CFD, "yakinsama_residual.png"), dpi=160)
+fig.savefig(os.path.join(CFD, "gorseller", "yakinsama_residual.png"), dpi=160)
 
 for m, (it, v) in MESH.items():
     print(m, "iterasyon", it[-1], "son residual:", ", ".join("%s %.1e" % (r, v[r][-1]) for r in RES))

@@ -33,7 +33,7 @@ Notlar:
   - meshing'de daha güçlü improve: mesh yazılamadan takıldı.
   
   0,10'u geçen bir kaba mesh (kaba_v1) 659.697 hücreydi; ortaya (688 bin) çok yakın olduğu için mesh çalışmasında kullanılmadı.
-- Fluent Meshing dosyaları: `mesh_fm/` (`mesh_wt.py`, `p_kaba.py`, `p_orta.py`, `p_ince.py`, `*_diag_tr.txt`).
+- Fluent Meshing dosyaları: `mesh_fm/` (`mesh_wt.py`, `p_kaba.py`, `p_orta.py`, `p_ince.py`, `loglar/*_diag_tr.txt`).
 
 ## 3. Fluent sonuçları (yarım model)
 
@@ -58,7 +58,7 @@ Notlar:
 - Dikey kuvvet ve y⁺ son iterasyondaki değerlerdir.
 - Yalnız basınçtan gelen dikey kuvvet `wall-forces` çıktısındaki basınç sütunundan alındı. `cfd/<mesh>_report.out` dosyasındaki `fy_n` sütunu ise basınç + viskoz **toplam** kuvvettir (ince: 37,48 N). Aradaki 0,06 N fark, viskoz sürüklemenin y bileşeni (0,0872 × 0,856 ≈ 0,07 N) ile viskoz taşımanın (−0,014 N) toplamıdır.
 - Orta mesh en az oturmuş çözümdür: son 100 iterasyonda CL'de %1,7 salınım var (ince mesh'te %0,02). Bu yüzden sonuçlar tek iterasyon yerine son 100 iterasyonun ortalamasıyla verildi.
-- Üç mesh'in de son çözüm ayarları aynıdır (Coupled, Green-Gauss Node Based gradyan, warped-face düzeltmesi, high-order term relaxation). Yalnızca ince mesh'in ilk 500 iterasyonu varsayılan gradyan ayarıyla çalıştırıldı, ardından bu ayarlarla 150 iterasyon devam edildi (`cfd/fix_log.txt`, `cfd/fix_test.py`).
+- Üç mesh'in de son çözüm ayarları aynıdır (Coupled, Green-Gauss Node Based gradyan, warped-face düzeltmesi, high-order term relaxation). Yalnızca ince mesh'in ilk 500 iterasyonu varsayılan gradyan ayarıyla çalıştırıldı, ardından bu ayarlarla 150 iterasyon devam edildi (`cfd/loglar/fix_log.txt`, `cfd/fix_test.py`).
 
 Kuvvet ayrımı (son iterasyon):
 
@@ -72,7 +72,7 @@ Kuvvet ayrımı (son iterasyon):
 Kaynak: `cfd/<mesh>_report.out`, `cfd/<mesh>_tr.txt`, `python cfd/ozet.py <mesh>`.
 
 ### Yakınsama grafikleri
-- `cfd/yakinsama_cl_cd.png`, `cfd/yakinsama_residual.png` (`python kontrol/yakinsama.py`, transcript dosyalarından).
+- `cfd/gorseller/yakinsama_cl_cd.png`, `cfd/gorseller/yakinsama_residual.png` (`python kontrol/yakinsama.py`, transcript dosyalarından).
 - CL ve CD üç mesh'te de düz çizgiye oturdu. k ve omega residual'ları kaba ve orta mesh'te 10⁻¹–10⁻² düzeyinde düzlük yaptı (son değerler: kaba k 2,7×10⁻¹, orta 2,4×10⁻¹, ince 3,1×10⁻²; continuity 4,3×10⁻³ / 4,6×10⁻³ / 3,3×10⁻⁴). Bu, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti. İnce mesh 200 iterasyon daha çözülünce residual'ları da bu düzeye çıktı (aşağıda).
 - Maks. y⁺ değerleri yerel: y⁺ konturunda 5'in üzerindeki değerler yalnız firar kenarı çizgisi boyunca görünüyor.
 
@@ -102,7 +102,7 @@ Kaynak: `cfd/kt_<mesh>_tr.txt` (`/report/fluxes/mass-flow`).
 - Yüz değerindeki 33,04 Pa'lık maksimum, serbest akış toplam basıncının (½ρU² = 32,66 Pa, |U| = 7,303 m/s) %1 üzerinde. Bu fark, duvar yüzü değerinin hücreden dışa doğru tahmin edilmesinden (ekstrapolasyon) kaynaklanıyor; düğüm değeri 32,55 Pa.
 - **p_kanat konturu:** `post.py` bu konturu Fluent'in varsayılan ayarıyla, yani global range açık olarak oluşturmuştu. Bu yüzden ilk `ince_p_kanat.png`'nin renk skalası bütün akış alanına göreydi (−90,2 ile 34,8 Pa). Global range kapatılıp görüntü aynı görünümle yeniden kaydedildi; yeni skala kanat yüzeylerinin düğüm değerlerine göre (−79,6 ile 32,5 Pa). Eski görüntü: `cfd/eski/ince_p_kanat_global_range.png`.
 
-Kaynak: `cfd/kt_ince_tr.txt`, `cfd/kt_p_log.txt`.
+Kaynak: `cfd/loglar/kt_ince_tr.txt`, `cfd/loglar/kt_p_log.txt`.
 
 ### İnce mesh: 650 → 850 iterasyon devam
 
@@ -122,7 +122,7 @@ Ayarlar değiştirilmeden, aynı case'ten 200 iterasyon daha çözüldü. Sonuç
 - **Residual'lar durulmadı, yükseldi.** k, ω ve continuity 650. iterasyondaki düşük değerlerden kaba/orta mesh'teki 10⁻¹–10⁻² düzeyine döndü.
 - **Yorum:** İnce mesh'in 650. iterasyondaki düşük residual'ları kalıcı değil. Üç mesh'te de k-ω residual'larının yüksek kalması, firar kenarı köşesindeki hücrelerle ilgili uyarıyı güçlendiriyor. Kuvvetlerin ortalaması ise %0,1 içinde sabit; bu yüzden raporlanan CL, CD ve Mx değerleri değiştirilmedi. Tek bir iterasyonun anlık değeri yerine ortalama kullanmak gerekiyor.
 
-Kaynak: `cfd/ince_devam_report.out`, `cfd/devam_tr.txt`, `cfd/devam.py`.
+Kaynak: `cfd/veri/ince_devam_report.out`, `cfd/loglar/devam_tr.txt`, `cfd/devam.py`.
 
 ### XFLR5'e göre beklenen taşıma
 - q = ½·1,225·7,3² = 32,64 Pa; L_tam = 0,37186·32,64·6 = 72,83 N; yarım model 36,41 N.
@@ -160,7 +160,7 @@ Kaynak: `cfd/ince_devam_report.out`, `cfd/devam_tr.txt`, `cfd/devam.py`.
 
 ### Kurulum (hepsi scriptle)
 - **Geometri:** SpaceClaim scripti (`yapisal/sc_kanat.py`). Aynı profil dosyasından katı kanat çıkarıldı (hacim 0,22967 m³); kök yüzü hariç 4 yüz kopyalanarak açık kabuk oluşturuldu (alan 6,1796 m²; CFD kanat alanı 6,1798 m²). Dosya: `kanat_kabuk.scdocx`.
-- **Workbench** (`yapisal/wb_yapisal.wbjn`, `RunWB2 -B`): External Data (Fluent `ince_wing_p.csv`, 63.255 düğüm, basınç Pa) → Static Structural Setup. Proje: `kanat_yapisal.wbpj`.
+- **Workbench** (`yapisal/wb_yapisal.wbjn`, `RunWB2 -B`): External Data (Fluent `cfd/veri/ince_wing_p.csv`, 63.255 düğüm, basınç Pa) → Static Structural Setup. Proje: `kanat_yapisal.wbpj`.
 - **Mechanical scripti** (`yapisal/mech.py`):
   - kabuk kalınlığı 2 mm, Aluminum Alloy (Ansys General Materials);
   - kök kenarlarında (z = 0, 3 kenar) Fixed Support;
@@ -183,7 +183,7 @@ Kaynak: `cfd/ince_devam_report.out`, `cfd/devam_tr.txt`, `cfd/devam.py`.
 
 **Student sınırı notu:** İlk denemede ince mesh 8 mm (97.014 düğüm, 96.896 eleman) idi. Çözücü "The version size limits (ELEMENTS) have been exceeded" hatasıyla durdu. Sayılan eleman sayısına, basıncı taşıyan yüzey elemanları da ekleniyor (yaklaşık 2 katı). Bu yüzden ince mesh 10,5 mm'ye çekildi.
 
-Aynı ilk denemede 12 mm'lik bir mesh de çözüldü (43.377 düğüm): deformasyon 0,2341 mm, gerilme 0,856 MPa, Fy 37,507 N, Mx 50,857 N·m (`mech_sonuc_kaba_orta.txt`).
+Aynı ilk denemede 12 mm'lik bir mesh de çözüldü (43.377 düğüm): deformasyon 0,2341 mm, gerilme 0,856 MPa, Fy 37,507 N, Mx 50,857 N·m (`yapisal/sonuc/mech_sonuc_kaba_orta.txt`).
 
 ### Denge kontrolü (Mechanical tepki ↔ Fluent yalnız basınç kuvveti, ince CFD mesh'i)
 
@@ -198,7 +198,7 @@ Aynı ilk denemede 12 mm'lik bir mesh de çözüldü (43.377 düğüm): deformas
 - Kalan küçük fark, CFD yüzey mesh'inden yapısal mesh'e basınç aktarımından (interpolasyon) kaynaklanıyor.
 - Fluent'in toplam Mx değeri (basınç + viskoz) −50,827 N·m.
 
-Kaynak: `yapisal/mech_sonuc_kaba_orta.txt` (kaba), `yapisal/mech_sonuc_orta_ince.txt` (orta, ince). Görseller: `yapisal/<mesh>_deformasyon.png`, `_gerilme.png`, `_basinc.png`.
+Kaynak: `yapisal/sonuc/mech_sonuc_kaba_orta.txt` (kaba), `yapisal/sonuc/mech_sonuc_orta_ince.txt` (orta, ince). Görseller: `yapisal/gorseller/<mesh>_deformasyon.png`, `_gerilme.png`, `_basinc.png`.
 
 ## 5. Bağımsız el hesabı kontrolleri
 

@@ -2,9 +2,17 @@
 import sys, re, os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+
+def bul(ad):
+    """Calisma klasorunde yoksa depodaki alt klasorlere bakar (veri/, loglar/)."""
+    for d in (".", "veri", "loglar"):
+        if os.path.exists(os.path.join(d, ad)):
+            return os.path.join(d, ad)
+    return ad
+
 def report(case):
     rows = []
-    for line in open(case + "_report.out"):
+    for line in open(bul(case + "_report.out")):
         p = line.split()
         if p and p[0].isdigit():
             rows.append([float(x) for x in p])
@@ -12,7 +20,7 @@ def report(case):
 
 def wall_forces(case):
     """wall-forces tablolarindan Net satirini (basinc, viskoz, toplam vektorleri) okur."""
-    t = open(case + "_tr.txt", encoding="utf-8", errors="ignore").read()
+    t = open(bul(case + "_tr.txt"), encoding="utf-8", errors="ignore").read()
     out = {}
     for m in re.finditer(r"wall-forces yes ([-\d. ]+?) no(.*?)\nNet\s+\(([^)]*)\)\s+\(([^)]*)\)\s+\(([^)]*)\)", t, re.S):
         d = tuple(float(v) for v in m.group(1).split())
@@ -20,18 +28,18 @@ def wall_forces(case):
     return out
 
 def surf(case, key):
-    t = open(case + "_tr.txt", encoding="utf-8", errors="ignore").read()
+    t = open(bul(case + "_tr.txt"), encoding="utf-8", errors="ignore").read()
     i = t.find(key)
     seg = t[i:i + 1500].split("\n>")[0]
     return {m.group(1): float(m.group(2)) for m in re.finditer(r"^\s+(wing|te|tip|Net)\s+([-\d.eE+]+)\s*$", seg, re.M)}
 
 def cells(case):
-    t = open(case + "_tr.txt", encoding="utf-8", errors="ignore").read()
+    t = open(bul(case + "_tr.txt"), encoding="utf-8", errors="ignore").read()
     m = re.search(r"([\d,]+) cells", t)
     return m.group(1) if m else "?"
 
 for c in sys.argv[1:]:
-    if not os.path.exists(c + "_report.out"):
+    if not os.path.exists(bul(c + "_report.out")):
         print(c, ": rapor yok"); continue
     r = report(c); last = r[-1]; n = len(r)
     w = r[-100:] if n >= 100 else r

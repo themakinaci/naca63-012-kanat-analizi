@@ -2,9 +2,15 @@
 
 Bir dikdörtgen kanadın 3B akış analizi (Fluent, k-ω SST) ve bu akıştan gelen basınçla yapılan yapısal analizi (Mechanical, 2 mm alüminyum kabuk). Sonuçlar XFLR5 ile karşılaştırıldı. Mesh kurulumu, çözüm ve son işlem script/journal ile yapıldı. Her sayının kaynağı olan log ve transcript dosyaları depoda.
 
-*Rectangular NACA 63-012 wing, Re = 5×10⁵, α = 5°: Fluent RANS (k-ω SST) with a 3-mesh independence study, one-way FSI to a 2 mm aluminium shell in Mechanical, compared with XFLR5. All runs were scripted on Ansys Student 2026 R1. Logs for every reported number are included.*
+![Kanat yüzey basıncı](cfd/gorseller/ince_p_kanat.png)
 
-![Kanat yüzey basıncı](cfd/ince_p_kanat.png)
+## İş akışı
+
+1. **Geometri** (`geometri/`): profil noktaları, DesignModeler'da kanat ve akış alanı.
+2. **Mesh** (`mesh_fm/`): Fluent Meshing watertight, üç mesh (kaba, orta, ince).
+3. **Akış** (`cfd/`): Fluent, k-ω SST, her mesh için çözüm ve son işlem.
+4. **Yapı** (`yapisal/`): Fluent kanat basıncı Mechanical'a aktarılır, 2 mm kabuk çözülür.
+5. **Karşılaştırma** (`xflr5/`, `kontrol/`): XFLR5 2B/3B ve Ansys'ten bağımsız el hesabı.
 
 ## Problem
 
@@ -49,11 +55,11 @@ Tüm tablolar, kuvvetlerin basınç/viskoz ayrımı ve açıklamalar: [sonuclar.
 
 | Hız, z = 1,5 m kesiti | Kanat yüzeyinde y⁺ |
 |---|---|
-| ![hız](cfd/ince_v_orta.png) | ![y+](cfd/ince_yplus.png) |
+| ![hız](cfd/gorseller/ince_v_orta.png) | ![y+](cfd/gorseller/ince_yplus.png) |
 
 | Toplam deformasyon | Eşdeğer gerilme |
 |---|---|
-| ![deformasyon](yapisal/ince_deformasyon.png) | ![gerilme](yapisal/ince_gerilme.png) |
+| ![deformasyon](yapisal/gorseller/ince_deformasyon.png) | ![gerilme](yapisal/gorseller/ince_gerilme.png) |
 
 ## Mesh
 
@@ -69,9 +75,9 @@ Satırlar kaba, orta ve ince mesh. Sütunlar:
 
 | | Kanat çevresi ve iz | Hücum kenarı | Kanat ucu |
 |---|---|---|---|
-| Kaba | ![](cfd/mesh_kaba_iz.png) | ![](cfd/mesh_kaba_hucum.png) | ![](cfd/mesh_kaba_uc.png) |
-| Orta | ![](cfd/mesh_orta_iz.png) | ![](cfd/mesh_orta_hucum.png) | ![](cfd/mesh_orta_uc.png) |
-| İnce | ![](cfd/mesh_ince_iz.png) | ![](cfd/mesh_ince_hucum.png) | ![](cfd/mesh_ince_uc.png) |
+| Kaba | ![](cfd/gorseller/mesh_kaba_iz.png) | ![](cfd/gorseller/mesh_kaba_hucum.png) | ![](cfd/gorseller/mesh_kaba_uc.png) |
+| Orta | ![](cfd/gorseller/mesh_orta_iz.png) | ![](cfd/gorseller/mesh_orta_hucum.png) | ![](cfd/gorseller/mesh_orta_uc.png) |
+| İnce | ![](cfd/gorseller/mesh_ince_iz.png) | ![](cfd/gorseller/mesh_ince_hucum.png) | ![](cfd/gorseller/mesh_ince_uc.png) |
 
 ## Sınırlamalar
 
@@ -86,22 +92,34 @@ Satırlar kaba, orta ve ince mesh. Sütunlar:
   - orta: k 2,4×10⁻¹, ω 2,9×10⁻²;
   - ince: k 3,1×10⁻², ω 1,8×10⁻³.
   
-  Kuvvetler buna rağmen yakınsadı; CL ve CD geçmişi düz çizgiye oturdu (`cfd/yakinsama_cl_cd.png`, `cfd/yakinsama_residual.png`). Bu residual'lar, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti. İnce mesh 200 iterasyon daha çözülünce (650 → 850) residual'ları da aynı düzeye çıktı (k 2,8×10⁻¹, ω 3,7×10⁻²). CL ve CD'nin ortalaması %0,1 içinde kaldı, ama anlık salınım arttı (CD %1,5). Ayrıntılar [sonuclar.md](sonuclar.md)'de.
+  Kuvvetler buna rağmen yakınsadı; CL ve CD geçmişi düz çizgiye oturdu (`cfd/gorseller/yakinsama_cl_cd.png`, `cfd/gorseller/yakinsama_residual.png`). Bu residual'lar, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti. İnce mesh 200 iterasyon daha çözülünce (650 → 850) residual'ları da aynı düzeye çıktı (k 2,8×10⁻¹, ω 3,7×10⁻²). CL ve CD'nin ortalaması %0,1 içinde kaldı, ama anlık salınım arttı (CD %1,5). Ayrıntılar [sonuclar.md](sonuclar.md)'de.
 - **Maks. y⁺:** Kanat yüzeyinde maks. y⁺ kaba/orta/ince mesh'lerde 31,1 / 35,4 / 28,0. Bu değerler yerel: y⁺ konturunda 5'in üzerindeki değerler yalnız firar kenarı çizgisi boyunca görünüyor. Kanat yüzeyinin alan ortalaması 0,47–0,51.
 - **XFLR5 kök momenti:** XFLR5 tarafındaki ≈ 44,4 N·m, eğilme momenti grafiğinden göz kararı okundu; sayısal veri dışa aktarılmadı. Moment karşılaştırması bu yüzden yaklaşık.
 - **Kök gerilmesi:** Kökteki en yüksek gerilme, ankastre köşedeki tekillikten (singularity) dolayı mesh'e bağlı.
 
 ## Klasörler
 
-| Klasör | İçerik |
-|---|---|
-| `geometri/` | Profil noktaları (tamsayı µm; Türkçe ondalık ayırıcı sorunu yüzünden), DesignModeler geometrisi |
-| `mesh_fm/` | Fluent Meshing watertight scripti (`mesh_wt.py`), parametre dosyaları, deneme logları. Hangi dosyanın hangi mesh'e ait olduğu: [mesh_fm/OKU.md](mesh_fm/OKU.md) |
-| `cfd/` | Çözücü kurulumu (`solve.py`), son işlem (`post.py`, `post_tui.jou`), mesh görüntüleri (`run_mesh_gorsel.sh`, `mesh_gorsel.py`, `mesh_gorsel_tui.jou`), kuvvet geçmişleri (`*_report.out`), transcript'ler, görseller, kanat basıncı (`*_wing_p.csv`) |
-| `yapisal/` | SpaceClaim kabuk geometrisi (`sc_kanat.py`), Workbench journal'ı, Mechanical scripti, sonuç metinleri, görseller |
-| `xflr5/` | XFLR5 projesi, 2B ve 3B polarlar, görseller |
-| `kontrol/` | Sonuçların el hesabıyla bağımsız kontrolü (`el_hesabi.py`) |
-| `otomasyon/` | Çalıştırmaları sıraya koyan bash scriptleri ve zaman logu |
+Scriptler her adımın klasöründe durur. Çıktılar türlerine göre alt klasörlerdedir:
+
+```
+geometri/          profil noktaları (tamsayı µm), DesignModeler geometrisi
+mesh_fm/           mesh_wt.py, mesh parametreleri (p_*.py), çalıştırma scriptleri
+  loglar/          transcript, watertight logları, kalite özetleri
+cfd/               solve.py, post.py, ozet.py, journal'lar, çalıştırma scriptleri
+  gorseller/       konturlar, y⁺, mesh kesitleri, yakınsama grafikleri
+  loglar/          Fluent transcript'leri ve çözüm logları
+  veri/            kuvvet geçmişleri (*_report.out), kanat basıncı (*_wing_p.csv)
+  eski/            ince mesh'in ilk 500 iterasyonu (varsayılan gradyan)
+yapisal/           SpaceClaim, Workbench ve Mechanical scriptleri, kabuk geometrisi
+  gorseller/       deformasyon, gerilme, aktarılan basınç
+  loglar/          SpaceClaim ve Workbench logları
+  sonuc/           Mechanical sonuç metinleri
+xflr5/             XFLR5 projesi, 2B ve 3B polarlar, görseller
+kontrol/           el hesabı (el_hesabi.py), yakınsama grafikleri (yakinsama.py)
+otomasyon/         çalıştırmaları sıraya koyan bash scriptleri ve zaman logu
+```
+
+Hangi dosyanın hangi mesh'e ya da denemeye ait olduğu: [mesh_fm/OKU.md](mesh_fm/OKU.md), [yapisal/OKU.md](yapisal/OKU.md). Tüm tablolar ve açıklamalar: [sonuclar.md](sonuclar.md).
 
 ## Çalıştırma
 
@@ -114,4 +132,8 @@ python ozet.py orta                     # özet tablo
 cd ../yapisal && ./run_yap.sh           # SpaceClaim → Workbench → Mechanical
 ```
 
-Scriptlerdeki dosya yolları `D:\Odev\Kanat` klasörüne göre yazıldı.
+Scriptlerdeki dosya yolları `D:\Odev\Kanat` klasörüne göre yazıldı. Scriptler çıktılarını çalıştıkları klasöre yazar; depodaki alt klasör düzeni sonradan yapıldı. `ozet.py` ve `kontrol/` scriptleri iki düzende de çalışır.
+
+---
+
+**English.** Rectangular NACA 63-012 wing, Re = 5×10⁵, α = 5°: Fluent RANS (k-ω SST) with a 3-mesh independence study, one-way FSI to a 2 mm aluminium shell in Mechanical, compared with XFLR5. All runs were scripted on Ansys Student 2026 R1. Logs for every reported number are included.
