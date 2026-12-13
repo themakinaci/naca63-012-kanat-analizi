@@ -1,0 +1,5 @@
+/file/start-transcript kt_orta_tr.txt
+/file/read-case-data orta.cas.h5
+/report/fluxes/mass-flow no inlet outlet () no
+/file/stop-transcript
+/exit yes

@@ -73,8 +73,56 @@ Kaynak: `cfd/<mesh>_report.out`, `cfd/<mesh>_tr.txt`, `python cfd/ozet.py <mesh>
 
 ### Yakınsama grafikleri
 - `cfd/yakinsama_cl_cd.png`, `cfd/yakinsama_residual.png` (`python kontrol/yakinsama.py`, transcript dosyalarından).
-- CL ve CD üç mesh'te de düz çizgiye oturdu. k ve omega residual'ları kaba ve orta mesh'te 10⁻¹–10⁻² düzeyinde düzlük yaptı (son değerler: kaba k 2,7×10⁻¹, orta 2,4×10⁻¹, ince 3,1×10⁻²; continuity 4,3×10⁻³ / 4,6×10⁻³ / 3,3×10⁻⁴). Bu, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti.
+- CL ve CD üç mesh'te de düz çizgiye oturdu. k ve omega residual'ları kaba ve orta mesh'te 10⁻¹–10⁻² düzeyinde düzlük yaptı (son değerler: kaba k 2,7×10⁻¹, orta 2,4×10⁻¹, ince 3,1×10⁻²; continuity 4,3×10⁻³ / 4,6×10⁻³ / 3,3×10⁻⁴). Bu, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti. İnce mesh 200 iterasyon daha çözülünce residual'ları da bu düzeye çıktı (aşağıda).
 - Maks. y⁺ değerleri yerel: y⁺ konturunda 5'in üzerindeki değerler yalnız firar kenarı çizgisi boyunca görünüyor.
+
+### Kütle korunumu (kayıtlı çözümler, çözüme devam edilmeden)
+
+| Mesh | Inlet [kg/s] | Outlet [kg/s] | Net [kg/s] | Net / inlet |
+|---|---|---|---|---|
+| kaba | 2317,0881 | −2317,0869 | 0,0012 | %0,00005 |
+| orta | 2317,0889 | −2317,0867 | 0,0022 | %0,00009 |
+| ince | 2317,0876 | −2317,0886 | −0,0010 | %0,00004 |
+
+- `inlet` değeri, dört inlet yüzünün (ön, üst, alt, yan) toplam net debisi.
+- Kontrol: 20 m × 13 m × 7,275 m/s × 1,225 kg/m³ = 2317,1 kg/s.
+
+Kaynak: `cfd/kt_<mesh>_tr.txt` (`/report/fluxes/mass-flow`).
+
+### Kanat yüzeylerinde statik basınç (ince mesh)
+
+| Yüzey | Hücre/yüz değeri min [Pa] | max [Pa] | Düğüm değeri min [Pa] | max [Pa] |
+|---|---|---|---|---|
+| wing | −54,79 | 33,04 | −54,30 | 32,55 |
+| te | −6,01 | 3,24 | −5,91 | 3,50 |
+| tip | −92,35 | −1,57 | −79,59 | −1,78 |
+
+- Hücre/yüz değerleri `facet-min/max`, düğüm değerleri `vertex-min/max` ile alındı.
+- En düşük basınç uç yüzünde.
+- Yüz değerindeki 33,04 Pa'lık maksimum, serbest akış toplam basıncının (½ρU² = 32,66 Pa, |U| = 7,303 m/s) %1 üzerinde. Bu fark, duvar yüzü değerinin hücreden dışa doğru tahmin edilmesinden (ekstrapolasyon) kaynaklanıyor; düğüm değeri 32,55 Pa.
+- **p_kanat konturu:** `post.py` bu konturu Fluent'in varsayılan ayarıyla, yani global range açık olarak oluşturmuştu. Bu yüzden ilk `ince_p_kanat.png`'nin renk skalası bütün akış alanına göreydi (−90,2 ile 34,8 Pa). Global range kapatılıp görüntü aynı görünümle yeniden kaydedildi; yeni skala kanat yüzeylerinin düğüm değerlerine göre (−79,6 ile 32,5 Pa). Eski görüntü: `cfd/eski/ince_p_kanat_global_range.png`.
+
+Kaynak: `cfd/kt_ince_tr.txt`, `cfd/kt_p_log.txt`.
+
+### İnce mesh: 650 → 850 iterasyon devam
+
+Ayarlar değiştirilmeden, aynı case'ten 200 iterasyon daha çözüldü. Sonuç ayrı dosyalara yazıldı; raporlanan 650. iterasyon sonuçları değişmedi.
+
+| | 650. iterasyon | 850. iterasyon | Değişim |
+|---|---|---|---|
+| CL | 0,38244 | 0,38235 | −%0,025 |
+| CD | 0,020318 | 0,020300 | −%0,091 |
+| Mx [N·m] | −50,827 | −50,782 | −%0,088 |
+| Residual: continuity | 3,3×10⁻⁴ | 6,8×10⁻³ | |
+| Residual: k | 3,1×10⁻² | 2,8×10⁻¹ | |
+| Residual: ω | 1,8×10⁻³ | 3,7×10⁻² | |
+
+- **Ortalama kuvvetler değişmedi.** 751–850 aralığının ortalamasında CL 0,38236 (−%0,02), CD 0,020335 (+%0,08).
+- **Anlık salınım arttı.** Bu aralıkta CL %0,57, CD %1,46 genişliğinde salındı. CD tek tek iterasyonlarda 0,02008'e kadar indi (650'deki değerden %1,2 düşük). 20 iterasyonda bir alınan değerlerde CL 0,38231–0,38251, CD 0,020300–0,020363 arasında.
+- **Residual'lar durulmadı, yükseldi.** k, ω ve continuity 650. iterasyondaki düşük değerlerden kaba/orta mesh'teki 10⁻¹–10⁻² düzeyine döndü.
+- **Yorum:** İnce mesh'in 650. iterasyondaki düşük residual'ları kalıcı değil. Üç mesh'te de k-ω residual'larının yüksek kalması, firar kenarı köşesindeki hücrelerle ilgili uyarıyı güçlendiriyor. Kuvvetlerin ortalaması ise %0,1 içinde sabit; bu yüzden raporlanan CL, CD ve Mx değerleri değiştirilmedi. Tek bir iterasyonun anlık değeri yerine ortalama kullanmak gerekiyor.
+
+Kaynak: `cfd/ince_devam_report.out`, `cfd/devam_tr.txt`, `cfd/devam.py`.
 
 ### XFLR5'e göre beklenen taşıma
 - q = ½·1,225·7,3² = 32,64 Pa; L_tam = 0,37186·32,64·6 = 72,83 N; yarım model 36,41 N.

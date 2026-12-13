@@ -86,7 +86,7 @@ Satırlar kaba, orta ve ince mesh. Sütunlar:
   - orta: k 2,4×10⁻¹, ω 2,9×10⁻²;
   - ince: k 3,1×10⁻², ω 1,8×10⁻³.
   
-  Kuvvetler buna rağmen yakınsadı; CL ve CD geçmişi düz çizgiye oturdu (`cfd/yakinsama_cl_cd.png`, `cfd/yakinsama_residual.png`). Bu residual'lar, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti.
+  Kuvvetler buna rağmen yakınsadı; CL ve CD geçmişi düz çizgiye oturdu (`cfd/yakinsama_cl_cd.png`, `cfd/yakinsama_residual.png`). Bu residual'lar, firar kenarı köşesindeki hücrelerle uyumlu bir uyarı işareti. İnce mesh 200 iterasyon daha çözülünce (650 → 850) residual'ları da aynı düzeye çıktı (k 2,8×10⁻¹, ω 3,7×10⁻²). CL ve CD'nin ortalaması %0,1 içinde kaldı, ama anlık salınım arttı (CD %1,5). Ayrıntılar [sonuclar.md](sonuclar.md)'de.
 - **Maks. y⁺:** Kanat yüzeyinde maks. y⁺ kaba/orta/ince mesh'lerde 31,1 / 35,4 / 28,0. Bu değerler yerel: y⁺ konturunda 5'in üzerindeki değerler yalnız firar kenarı çizgisi boyunca görünüyor. Kanat yüzeyinin alan ortalaması 0,47–0,51.
 - **XFLR5 kök momenti:** XFLR5 tarafındaki ≈ 44,4 N·m, eğilme momenti grafiğinden göz kararı okundu; sayısal veri dışa aktarılmadı. Moment karşılaştırması bu yüzden yaklaşık.
 - **Kök gerilmesi:** Kökteki en yüksek gerilme, ankastre köşedeki tekillikten (singularity) dolayı mesh'e bağlı.

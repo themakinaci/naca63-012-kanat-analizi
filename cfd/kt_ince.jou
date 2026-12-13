@@ -1,0 +1,16 @@
+/file/start-transcript kt_ince_tr.txt
+/file/read-case-data ince_fix.cas.h5
+/report/fluxes/mass-flow no inlet outlet () no
+/report/surface-integrals/facet-min wing te tip () pressure no
+/report/surface-integrals/facet-max wing te tip () pressure no
+/report/surface-integrals/vertex-min wing te tip () pressure no
+/report/surface-integrals/vertex-max wing te tip () pressure no
+/file/read-journal kt_p.py
+
+/display/set/picture/driver png
+/display/objects/display p_kanat
+/display/views/restore-view isometric
+/display/views/auto-scale
+/display/save-picture ince_p_kanat.png
+/file/stop-transcript
+/exit yes

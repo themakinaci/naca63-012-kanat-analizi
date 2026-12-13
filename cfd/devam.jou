@@ -1,0 +1,6 @@
+/file/start-transcript devam_tr.txt
+/file/read-case-data ince_fix.cas.h5
+/file/read-journal devam.py
+
+/file/stop-transcript
+/exit yes

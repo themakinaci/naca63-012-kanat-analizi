@@ -1,0 +1,4 @@
+post.py ayariyla: {'global_range': True, 'auto_range': True, 'clip_to_range': False, 'minimum': 0.0, 'maximum': 0.0}
+node_values: True
+degistirildi: {'global_range': False, 'auto_range': True, 'clip_to_range': False, 'minimum': 0.0, 'maximum': 0.0}
+OK

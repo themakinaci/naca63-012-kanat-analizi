@@ -1,0 +1,3 @@
+yontem: Coupled green-gauss-node-based True True
+baslangic iterasyonu tamam, cozuluyor
+DONE
