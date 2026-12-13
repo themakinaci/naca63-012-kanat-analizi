@@ -16,9 +16,9 @@ Bu dosyadaki her sayı bu bilgisayarda (Ansys Student 2026 R1, 4 çekirdek) yap�
 
 | Mesh | Hücre | Min. orthogonal quality (çözücü) | Kanat yüzey boyutu | Büyüme | Eğrilik açısı |
 |---|---|---|---|---|---|
-| kaba | 459.705 | **0,0970** ⚠️ | 0,08 m | 1,27 | 30° |
-| orta | 688.387 | 0,1084 ✅ | 0,05 m | 1,25 | 24° |
-| ince | 801.005 | 0,1079 ✅ | 0,04 m | 1,20 | 20° |
+| kaba | 459.705 | 0,0970 (hedef 0,10) | 0,08 m | 1,27 | 30° |
+| orta | 688.387 | 0,1084 | 0,05 m | 1,25 | 24° |
+| ince | 801.005 | 0,1079 | 0,04 m | 1,20 | 20° |
 
 Üç mesh'te ortak ayarlar:
 - Sınır tabakası 20 katman, ilk hücre 4,3×10⁻⁵ m, büyüme oranı 1,25. Uygulandığı yüzeyler: kanat yüzeyi ve kanat ucu.
