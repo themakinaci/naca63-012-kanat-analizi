@@ -134,6 +134,11 @@ cd ../yapisal && ./run_yap.sh           # SpaceClaim → Workbench → Mechanica
 
 Scriptlerdeki dosya yolları `D:\Odev\Kanat` klasörüne göre yazıldı. Scriptler çıktılarını çalıştıkları klasöre yazar; depodaki alt klasör düzeni sonradan yapıldı. `ozet.py` ve `kontrol/` scriptleri iki düzende de çalışır.
 
+## Lisans
+
+Kod [MIT](LICENSE), metinler, görseller, animasyonlar ve veriler [CC BY 4.0](LICENSE-CONTENT.md) lisanslıdır. Serbestçe kullanılabilir; tek koşul atıftır: *themakinaci, naca63-012-wing-cfd-fea, github.com/themakinaci/naca63-012-wing-cfd-fea*. Kapsam dışı kalanlar [LICENSE-CONTENT.md](LICENSE-CONTENT.md) içindedir.
+
+
 ---
 
-**English.** Rectangular NACA 63-012 wing, Re = 5×10⁵, α = 5°: Fluent RANS (k-ω SST) with a 3-mesh independence study, one-way FSI to a 2 mm aluminium shell in Mechanical, compared with XFLR5. All runs were scripted on Ansys Student 2026 R1. Logs for every reported number are included.
+**English.** Rectangular NACA 63-012 wing, Re = 5×10⁵, α = 5°: Fluent RANS (k-ω SST) with a 3-mesh independence study, one-way FSI to a 2 mm aluminium shell in Mechanical, compared with XFLR5. All runs were scripted on Ansys Student 2026 R1. Logs for every reported number are included. License: code MIT, all other content CC BY 4.0 (attribution: themakinaci, naca63-012-wing-cfd-fea).
