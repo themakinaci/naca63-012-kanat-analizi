@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Bu depodaki içeriği kullanırsanız lütfen aşağıdaki gibi atıf yapın. / If you use this work, please cite it as below."
+title: "NACA 63-012 dikdörtgen kanat: CFD + yapısal analiz"
+type: software
+authors:
+  - name: themakinaci
+    website: "https://github.com/themakinaci"
+repository-code: "https://github.com/themakinaci/naca63-012-wing-cfd-fea"
+license: MIT
+keywords:
+  - cfd
+  - fea
+  - ansys
+  - aerodynamics
+  - naca-airfoil
