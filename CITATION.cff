@@ -5,6 +5,7 @@ type: software
 authors:
   - name: themakinaci
     website: "https://github.com/themakinaci"
+doi: 10.5281/zenodo.25405086
 repository-code: "https://github.com/themakinaci/naca63-012-wing-cfd-fea"
 license: MIT
 keywords:
