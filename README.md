@@ -1,5 +1,7 @@
 # NACA 63-012 dikdörtgen kanat: CFD + yapısal analiz (Ansys Student 2026 R1)
 
+Rectangular NACA 63-012 wing at Re = 5×10⁵, α = 5°: Fluent RANS (k-ω SST) with a three-mesh independence study, one-way FSI to a 2 mm aluminium shell in Mechanical, and a comparison with XFLR5. All runs are scripted; logs for every reported number are included. Documentation is in Turkish.
+
 Bir dikdörtgen kanadın 3B akış analizi (Fluent, k-ω SST) ve bu akıştan gelen basınçla yapılan yapısal analizi (Mechanical, 2 mm alüminyum kabuk). Sonuçlar XFLR5 ile karşılaştırıldı. Mesh kurulumu, çözüm ve son işlem script/journal ile yapıldı. Her sayının kaynağı olan log ve transcript dosyaları depoda.
 
 ![Kanat yüzey basıncı](cfd/gorseller/ince_p_kanat.png)
